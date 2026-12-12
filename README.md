@@ -86,7 +86,7 @@ Die App liegt im Ordner `mobile/` (React Native, Expo SDK 58, TypeScript, Expo R
   - **Push-Nachrichten auf Android** (Firebase eingebunden), Einschalten unter Einstellungen → Push-Benachrichtigungen
   - Weißes Funken-N als Symbol in der Statusleiste
 - [x] Test-Nachricht auf dem Handy angekommen (12.12.2026) – Push läuft
-- [x] **Version 1.2.1** (12.12.2026)
+- [x] **Version 1.2.1** (12.12.2026), veröffentlicht: https://github.com/westwarddev/ai-release-radar/releases/tag/v1.2.1
   - **5 weitere Firmen:** Mistral AI, xAI (heißt jetzt SpaceX Super Intelligence), DeepSeek, Qwen (Alibaba), ElevenLabs – siehe „Quellen“
   - **Benchmarks verständlich:** Antippen eines Tests öffnet eine Karte mit einem Satz, was der Test misst, und allen Werten als Balken (blättern, nach unten wegziehen)
   - Scanner liest jetzt auch Datumsangaben wie „2026/11/13“, Artikel-Links mit `?id=` und nimmt bei rein chinesischen Artikelseiten den englischen Feed-Text
