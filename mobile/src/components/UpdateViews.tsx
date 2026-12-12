@@ -60,7 +60,7 @@ export function UpdateCard() {
       ) : status.kind === 'installing' ? (
         <View style={styles.box}>
           <T size={13} lh={19} color={colors.t2}>
-            Die Installation wurde geöffnet. Beim ersten Update fragt Android, ob „Release Radar“ Apps installieren darf –
+            Die Installation wurde geöffnet. Beim ersten Update fragt Android, ob „Novum“ Apps installieren darf –
             bitte erlauben und danach „Installieren“ antippen.
           </T>
           <View style={{ marginTop: 10, alignSelf: 'flex-start' }}>

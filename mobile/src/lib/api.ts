@@ -1,6 +1,6 @@
 // Zugriff auf das Supabase-Backend über die REST-Schnittstelle.
 // Die App nutzt nur den öffentlichen Schlüssel (publishable key): Er erlaubt ausschließlich
-// das Lesen der freigegebenen Tabellen und die Push-Anmeldung (Row Level Security im Backend).
+// das Lesen der freigegebenen Tabellen und die Anmeldung dieses Geräts (Row Level Security im Backend).
 import Constants from 'expo-constants';
 import type { Category, ReleaseType } from './catalog';
 
@@ -20,7 +20,25 @@ export interface Release {
   source_url: string;
   published_at: string | null;
   detected_at: string;
+  /** Aus der Originalmeldung ausgelesene Benchmarks (null = noch nicht ausgelesen) */
+  benchmarks: BenchmarkTable | null;
   companies: { name: string } | null;
+}
+
+export interface BenchmarkRow {
+  name: string;
+  /** was gemessen wird, z. B. „Programmieren“ */
+  group: string;
+  /** ein Wert je Modell in BenchmarkTable.models, "" = keine Angabe */
+  values: string[];
+  lower_is_better: boolean;
+}
+
+export interface BenchmarkTable {
+  /** Spalten: zuerst das veröffentlichte Modell, dann Vergleichsmodelle */
+  models: string[];
+  rows: BenchmarkRow[];
+  source_url: string;
 }
 
 export interface Company {
@@ -66,7 +84,7 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
 
 export function fetchReleases(): Promise<Release[]> {
   return request<Release[]>(
-    'releases?select=id,company_id,title,product_name,summary,category,release_type,importance,source_url,published_at,detected_at,companies(name)' +
+    'releases?select=id,company_id,title,product_name,summary,category,release_type,importance,source_url,published_at,detected_at,benchmarks,companies(name)' +
       '&order=detected_at.desc&limit=300',
   );
 }
@@ -84,22 +102,32 @@ export async function fetchLastScan(): Promise<ScanRun | null> {
   return rows[0] ?? null;
 }
 
-/** Meldet dieses Handy für Push-Nachrichten an (oder aktualisiert die Einstellungen). */
-export function registerPushDevice(params: {
-  token: string;
-  platform: 'android' | 'ios';
+/** Meldet dieses Handy mit Prüfplan und Benachrichtigungs-Einstellungen beim Backend an (oder aktualisiert sie). */
+export function registerDevice(params: {
+  id: string;
+  platform: 'android' | 'ios' | 'web';
+  timeZone: string;
+  intervalMinutes: number;
+  windowStart: number;
+  windowEnd: number;
+  pushToken: string | null;
+  pushEnabled: boolean;
   categories: Category[];
   minImportance: number;
-  enabled: boolean;
 }): Promise<void> {
-  return request<void>('rpc/register_push_device', {
+  return request<void>('rpc/register_device', {
     method: 'POST',
     body: JSON.stringify({
-      p_token: params.token,
+      p_id: params.id,
       p_platform: params.platform,
+      p_time_zone: params.timeZone,
+      p_interval_minutes: params.intervalMinutes,
+      p_window_start: params.windowStart,
+      p_window_end: params.windowEnd,
+      p_push_token: params.pushToken,
+      p_push_enabled: params.pushEnabled,
       p_categories: params.categories,
       p_min_importance: params.minImportance,
-      p_enabled: params.enabled,
     }),
   });
 }

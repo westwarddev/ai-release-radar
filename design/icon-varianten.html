@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>Novum – Icon-Varianten</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
+<script src="novum-icons.js"></script>
+<style>
+  * { box-sizing: border-box; }
+  body { margin: 0; width: 1600px; padding: 56px 64px 64px; background: #0b0c0e; color: #f2f4f5;
+         font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+  h1 { margin: 0; font-size: 40px; font-weight: 800; letter-spacing: -1.2px; }
+  .sub { margin-top: 8px; color: #a8afb5; font-size: 17px; font-weight: 500; }
+  .grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 28px; margin-top: 44px; }
+  .card { background: #16181b; border-radius: 32px; padding: 30px 28px 28px;
+          box-shadow: inset 0 1px 0 rgba(255,255,255,.04), 0 24px 48px -12px rgba(0,0,0,.7); }
+  .hero { display: grid; place-items: center; height: 250px; }
+  .icon { width: 216px; height: 216px; border-radius: 50px; overflow: hidden;
+          box-shadow: 0 22px 40px -10px rgba(0,0,0,.8), inset 0 1px 0 rgba(255,255,255,.06); }
+  .icon svg { display: block; width: 100%; height: 100%; }
+  .tag { margin-top: 18px; display: flex; align-items: baseline; gap: 10px; }
+  .letter { width: 30px; height: 30px; border-radius: 15px; background: #25292e; display: grid; place-items: center;
+            font-weight: 800; font-size: 14px; }
+  .name { font-size: 21px; font-weight: 800; letter-spacing: -.4px; }
+  .desc { margin-top: 8px; color: #a8afb5; font-size: 14.5px; line-height: 21px; min-height: 63px; }
+  .home { margin-top: 18px; border-radius: 24px; padding: 18px 10px 14px; display: flex; justify-content: space-around;
+          background: radial-gradient(120% 140% at 20% 0%, #3b4a5c 0%, #1c2430 55%, #12161c 100%); }
+  .home.light { background: radial-gradient(120% 140% at 20% 0%, #e9ddc9 0%, #c9b8a0 55%, #a6927a 100%); }
+  .app { display: flex; flex-direction: column; align-items: center; gap: 7px; }
+  .app .m { width: 58px; height: 58px; overflow: hidden; }
+  .app .m.circle { border-radius: 50%; }
+  .app .m.squircle { border-radius: 16px; }
+  .app .m.mono { border-radius: 50%; background: #2e3a32; }
+  .app svg { display: block; width: 100%; height: 100%; }
+  .app span { font-size: 12.5px; font-weight: 600; color: #fff; text-shadow: 0 1px 3px rgba(0,0,0,.6); }
+  .home.light .app span { color: #1b1b1b; text-shadow: none; }
+  .small { margin-top: 12px; display: flex; gap: 14px; align-items: center; color: #6c747a; font-size: 12.5px; font-weight: 600; }
+  .small .m { width: 24px; height: 24px; border-radius: 6px; overflow: hidden; }
+  .small svg { display: block; width: 100%; height: 100%; }
+</style>
+</head>
+<body>
+<h1>Novum – Icon-Varianten</h1>
+<div class="sub">Groß, auf dem Startbildschirm (rund, abgerundet, Themen-Icon) und winzig in der Statusleiste.</div>
+<div class="grid" id="grid"></div>
+<script>
+  const variants = [
+    ['nova', 'A', 'Nova-Stern', 'Ein neuer, grün leuchtender Stern – das Zeichen für „das Neue“. Sehr klar, wirkt hochwertig.'],
+    ['monogram', 'B', 'N-Monogramm', 'Ein geometrisches N; die Diagonale leuchtet grün. Typografisch, seriös, wie eine Marke.'],
+    ['signal', 'C', 'Signal', 'Ein Punkt sendet Wellen aus. Führt die Radar-Idee ruhiger und moderner weiter.'],
+    ['spark', 'D', 'Funken-N', 'Ein helles N, das oben rechts in einem grünen Funken endet. Name und „neu“ in einem.'],
+  ];
+  let uid = 0;
+  const full = (key) => { const u = uid++; return `<svg viewBox="0 0 100 100">${NOVUM_BACKGROUND(u)}<g transform="translate(50 50) scale(0.6) translate(-50 -50)">${NOVUM_SYMBOLS[key](NOVUM_PALETTE.color, u)}</g></svg>`; };
+  const mono = (key) => { const u = uid++; return `<svg viewBox="0 0 100 100"><g transform="translate(50 50) scale(0.56) translate(-50 -50)">${NOVUM_SYMBOLS[key]({ ...NOVUM_PALETTE.mono, light: '#cfe9d6', green: '#cfe9d6', greenHi: '#cfe9d6', greenLo: '#cfe9d6' }, u)}</g></svg>`; };
+  const tiny = (key) => { const u = uid++; return `<svg viewBox="0 0 100 100"><g transform="translate(50 50) scale(0.9) translate(-50 -50)">${NOVUM_SYMBOLS[key]({ ...NOVUM_PALETTE.mono, light: '#a8afb5', green: '#a8afb5', greenHi: '#a8afb5', greenLo: '#a8afb5' }, u)}</g></svg>`; };
+  document.getElementById('grid').innerHTML = variants.map(([key, letter, name, desc]) => `
+    <div class="card">
+      <div class="hero"><div class="icon">${full(key)}</div></div>
+      <div class="tag"><div class="letter">${letter}</div><div class="name">${name}</div></div>
+      <div class="desc">${desc}</div>
+      <div class="home">
+        <div class="app"><div class="m circle">${full(key)}</div><span>Novum</span></div>
+        <div class="app"><div class="m squircle">${full(key)}</div><span>Novum</span></div>
+        <div class="app"><div class="m mono">${mono(key)}</div><span>Novum</span></div>
+      </div>
+      <div class="home light">
+        <div class="app"><div class="m circle">${full(key)}</div><span>Novum</span></div>
+        <div class="app"><div class="m squircle">${full(key)}</div><span>Novum</span></div>
+      </div>
+      <div class="small">Statusleiste <div class="m">${tiny(key)}</div></div>
+    </div>`).join('');
+</script>
+</body>
+</html>

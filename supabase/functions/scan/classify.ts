@@ -45,7 +45,7 @@ export interface ClassifyResult {
   error?: string;
 }
 
-const SYSTEM_PROMPT = `Du bist Analyst für den „AI Release Radar“. Du bekommst genau eine Meldung aus einer offiziellen Quelle eines KI-Unternehmens und entscheidest, ob sie eine bedeutende KI-Veröffentlichung ist.
+const SYSTEM_PROMPT = `Du bist Analyst für die App „Novum“, die bedeutende KI-Veröffentlichungen meldet. Du bekommst genau eine Meldung aus einer offiziellen Quelle eines KI-Unternehmens und entscheidest, ob sie eine bedeutende KI-Veröffentlichung ist.
 
 Bedeutend (is_significant = true) sind nur tatsächlich erfolgte, offizielle Veröffentlichungen:
 - new_model: ein neues KI-Modell oder eine neue Hauptversion (Sprach-, Bild-, Video-, Audio-/Sprach-, Musik-, Welt- oder Agentenmodell), auch Open-Weights-Modelle.

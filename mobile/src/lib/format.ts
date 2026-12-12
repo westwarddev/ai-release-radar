@@ -61,12 +61,19 @@ export function formatWeekdayDate(date: Date): string {
   return `${WEEKDAYS_SHORT[date.getDay()]} ${formatShortDate(date)}`;
 }
 
-/** Nächster Hauptscan: 08:00 oder 20:00 Uhr */
-export function nextMainScan(now = new Date()): Date {
-  const candidates = [0, 1].flatMap((offset) =>
-    [8, 20].map((h) => new Date(now.getFullYear(), now.getMonth(), now.getDate() + offset, h, 0, 0)),
-  );
-  return candidates.find((c) => c.getTime() > now.getTime())!;
+/** Uhrzeit, bei anderem Tag mit Wochentag: „14:15“ oder „Mo 07:00“ */
+export function formatUpcoming(date: Date, now = new Date()): string {
+  return daysAgo(date, now) === 0 ? formatTime(date) : `${WEEKDAYS_SHORT[date.getDay()]} ${formatTime(date)}`;
+}
+
+/** „in 12 Min.“, „in 2 Std. 5 Min.“ */
+export function formatCountdown(date: Date, now = new Date()): string {
+  const minutes = Math.max(0, Math.ceil((date.getTime() - now.getTime()) / 60_000));
+  if (minutes < 1) return 'gleich';
+  if (minutes < 60) return `in ${minutes} Min.`;
+  const h = Math.floor(minutes / 60);
+  const m = minutes % 60;
+  return m ? `in ${h} Std. ${m} Min.` : `in ${h} Std.`;
 }
 
 export function hostOf(url: string): string {

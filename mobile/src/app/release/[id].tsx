@@ -1,9 +1,10 @@
-// 03 Detail: Einordnung, Zusammenfassung und direkter Weg zur Originalquelle
+// 03 Detail: Einordnung, Benchmarks (oder Zusammenfassung) und direkter Weg zur Originalquelle
 import { router, useLocalSearchParams } from 'expo-router';
 import * as WebBrowser from 'expo-web-browser';
 import { LinearGradient } from 'expo-linear-gradient';
 import { Pressable, ScrollView, Share, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { BenchmarkCard } from '@/components/BenchmarkTable';
 import { Icon } from '@/components/Icon';
 import { companyName, releaseName } from '@/components/releases';
 import { ImportanceDots, Mono, NewBadge, PrimaryButton, RoundButton, SkeletonCard, StateCard, Surface, T } from '@/components/ui';
@@ -104,6 +105,9 @@ export default function ReleaseDetailScreen() {
           </View>
         </Surface>
 
+        {release.benchmarks && release.benchmarks.rows.length > 0 ? (
+          <BenchmarkCard table={release.benchmarks} />
+        ) : (
         <Surface radius={28} style={styles.summary}>
           <T size={14} weight="extrabold" ls={-0.14}>Zusammenfassung</T>
           <T size={14} lh={22} color={colors.summary} style={{ marginTop: 6 }}>{release.summary}</T>
@@ -114,6 +118,7 @@ export default function ReleaseDetailScreen() {
             </T>
           </View>
         </Surface>
+        )}
 
         <Pressable onPress={() => openSource(release.source_url)} accessibilityRole="link" style={({ pressed }) => [styles.source, pressed && { opacity: 0.85 }]}>
           <View style={styles.linkIcon}><Icon name="link" size={16} /></View>

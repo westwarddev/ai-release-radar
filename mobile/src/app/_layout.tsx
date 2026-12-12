@@ -50,6 +50,7 @@ export default function RootLayout() {
             <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.bg }, animation: 'slide_from_right' }}>
               <Stack.Screen name="(tabs)" />
               <Stack.Screen name="release/[id]" />
+              <Stack.Screen name="pruefplan" />
             </Stack>
           </UpdateProvider>
         </RadarProvider>

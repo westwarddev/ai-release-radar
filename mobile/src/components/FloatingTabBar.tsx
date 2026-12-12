@@ -19,24 +19,31 @@ const TABS: Record<string, { label: string; icon: IconName }> = {
   einstellungen: { label: 'Einstellungen', icon: 'sliders' },
 };
 
-/** Platz, den Inhalte unten freihalten müssen, damit nichts unter der Navigation verschwindet */
+// Weicher Übergang über der Navigation: so hoch reicht der Verlauf über die Oberkante der Pille.
+const SCRIM_FADE = 28;
+
+/**
+ * Platz, den Inhalte unten freihalten müssen: Navigation + Verlauf + Luft.
+ * So endet die letzte Karte beim Ganz-nach-unten-Scrollen sichtbar über dem Verlauf.
+ */
 export function useDockSpace(): number {
   const insets = useSafeAreaInsets();
-  return insets.bottom + layout.dockGap + layout.dockHeight + 24;
+  return insets.bottom + layout.dockGap + layout.dockHeight + SCRIM_FADE + 16;
 }
 
 export function FloatingTabBar({ state, emitter, navigateToTab }: BottomTabBarProps) {
   const insets = useSafeAreaInsets();
   const { releases } = useRadar();
   const hasNew = releases.some((r) => isNew(r));
+  const scrimHeight = insets.bottom + layout.dockGap + layout.dockHeight + SCRIM_FADE;
 
   return (
     <View pointerEvents="box-none" style={styles.wrap}>
       <LinearGradient
         pointerEvents="none"
-        colors={['rgba(14, 16, 18, 0)', 'rgba(14, 16, 18, 0.96)', colors.bg]}
-        locations={[0, 0.32, 0.5]}
-        style={[styles.scrim, { height: 150 + insets.bottom }]}
+        colors={['rgba(14, 16, 18, 0)', 'rgba(14, 16, 18, 0.94)', colors.bg]}
+        locations={[0, SCRIM_FADE / scrimHeight, 1]}
+        style={[styles.scrim, { height: scrimHeight }]}
       />
       <View style={[styles.dock, { marginBottom: insets.bottom + layout.dockGap }]}>
         {state.routes.map((route, index) => {

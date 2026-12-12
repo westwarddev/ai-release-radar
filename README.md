@@ -1,6 +1,6 @@
-# AI Release Radar
+# Novum
 
-Eine Android-App, die die wichtigsten KI-Unternehmen beobachtet und automatisch über bedeutende neue Veröffentlichungen informiert (neue Sprach-, Bild-, Video- und Audiomodelle, wichtige Updates und Produkte).
+Eine Android-App, die die wichtigsten KI-Unternehmen beobachtet und automatisch über bedeutende neue Veröffentlichungen informiert (neue Sprach-, Bild-, Video- und Audiomodelle, wichtige Updates und Produkte). Bis Version 1.0 hieß die App „AI Release Radar“.
 
 ## So funktioniert es (vereinfacht)
 
@@ -9,15 +9,15 @@ Eine Android-App, die die wichtigsten KI-Unternehmen beobachtet und automatisch 
             │
             ▼
  ┌──────────────────────────── Supabase (Cloud, läuft rund um die Uhr) ─┐
- │  Zeitplan (Cron) ──► Scanner ──► Duplikat-Filter ──► Claude Haiku     │
- │   08:00 + 20:00       liest       (bekannte Links     bewertet &       │
- │   + Schnellcheck      Quellen      werden übersprungen) kategorisiert   │
- │                                                          │             │
+ │  Takt (alle 5 Min.) ──► Scanner ──► Duplikat-Filter ──► Claude Haiku  │
+ │  „Ist ein Handy dran?“   liest       (bekannte Links     bewertet,     │
+ │                          Quellen      werden übersprungen) liest       │
+ │                                                    Benchmarks aus     │
  │                                           Datenbank ◄────┘             │
- │                                (Titel, Firma, Kategorie, Quelle, Datum) │
+ │                       (Titel, Firma, Kategorie, Benchmarks, Quelle, Datum) │
  └──────────────────────────────────────────────┬────────────────────────┘
                                                 ▼
-                                   Push-Nachricht aufs Handy
+                         Push-Nachricht zu den Prüfzeiten des Handys
 ```
 
 Das Handy und der PC müssen dafür **nicht** eingeschaltet sein.
@@ -27,8 +27,9 @@ Das Handy und der PC müssen dafür **nicht** eingeschaltet sein.
 | Konto | Wofür | Kosten |
 |---|---|---|
 | Supabase | Server, Datenbank, Zeitplan | kostenlos (Free Plan) |
-| Anthropic Console | KI-Bewertung mit Claude Haiku | über die monatlichen API-Credits des Claude-Ultra-Abos (200 $/Monat), Verbrauch voraussichtlich unter 1 $ pro Monat |
-| Expo (erst Phase 3) | Push-Benachrichtigungen | kostenlos |
+| Anthropic Console | KI-Bewertung und Benchmark-Auslesen mit Claude Haiku | über die monatlichen API-Credits des Claude-Ultra-Abos (200 $/Monat), Verbrauch voraussichtlich wenige Dollar pro Monat |
+| Expo | App bauen, Push-Benachrichtigungen | kostenlos |
+| GitHub | Code und App-Updates (Releases) | kostenlos |
 
 ## Fortschritt
 
@@ -41,8 +42,8 @@ Das Handy und der PC müssen dafür **nicht** eingeschaltet sein.
 - [x] Schritt 4: Arbeitsbereich `ai-release-radar` mit Ausgabenlimit, API-Schlüssel als Supabase Secret `ANTHROPIC_API_KEY`
 - [x] Quellen konfigurieren (9 offizielle Quellen, 6 von 7 Firmen – siehe „Quellen“)
 - [x] Scanner mit Claude-Haiku-Bewertung (Edge Function `scan`)
-- [x] Zeitplan 08:00 / 20:00 Uhr (deutsche Zeit) + Schnellcheck alle 15 Minuten
-- [x] Push-Benachrichtigungen vorbereitet (Expo Push Service; Handy-Anmeldung folgt in Phase 3)
+- [x] Zeitplan (seit 1.1: Prüfplan pro Gerät, siehe „Prüfplan“)
+- [x] Push-Benachrichtigungen vorbereitet (Expo Push Service)
 - [x] Tests mit Beispieldaten und echten Quellen
 - [x] Freigabe von Phase 1 (11.12.2026) – Midjourney bleibt vorerst ohne Quelle und wird ergänzt, sobald es eine offizielle gibt
 
@@ -67,14 +68,19 @@ Die App liegt im Ordner `mobile/` (React Native, Expo SDK 58, TypeScript, Expo R
 - [x] 5 Screens: Start, Releases (Suche, Kategorie-Filter, „nur wichtige“), Detail, Kategorien, Einstellungen
 - [x] Lade-, Leer- und Fehlerzustände
 - [x] Push-Anmeldung vorbereitet (Einstellungen werden ans Backend übertragen; Antippen einer Push-Nachricht öffnet das Release)
-- [x] App-Symbol und Startbildschirm (Radar-Logo)
 - [x] Code auf GitHub: https://github.com/westwarddev/ai-release-radar (öffentlich – ohne Geheimnisse)
 - [x] In-App-Updates über GitHub Releases (Einstellungen → App → „Prüfen“, Hinweis auf dem Startscreen)
 - [x] Schritt 1: „Expo Go“ auf dem Handy installieren und App per QR-Code testen
 - [x] Schritt 2: Expo-Konto angelegt (Projekt `@lucasx77/ai-release-radar`)
 - [x] APK 1.0.0 gebaut und veröffentlicht: https://github.com/westwarddev/ai-release-radar/releases/tag/v1.0.0
+- [x] **Version 1.1.0** (12.12.2026):
+  - Neuer Name **Novum** und neues App-Symbol „Funken-N“ (`design/app-icon.html`, Varianten in `design/icon-varianten.png`)
+  - **Prüfplan** pro Handy: wie oft (5 Min. bis täglich) und in welchem Zeitfenster geprüft wird – eigener Bildschirm mit 24-Stunden-Ring
+  - **Benchmark-Tabelle** in der Detailansicht (Werte aus der Originalmeldung, ausgelesen von Claude Haiku)
+  - Fehler behoben: Auf dem Startscreen war die letzte Karte unten halb von der Navigation verdeckt
 - [ ] Schritt 3: Firebase-Projekt für Android-Push (kostenlos)
-- [ ] Schritt 4: App als APK bauen und installieren
+
+Die technischen Namen bleiben absichtlich gleich (Paket `de.novum.releaseradar`, Expo-Projekt `ai-release-radar`, GitHub-Repo `westwarddev/ai-release-radar`). Sonst würde die installierte App ihre Updates nicht mehr finden.
 
 #### App starten (Entwicklung)
 
@@ -89,39 +95,72 @@ Wichtige Dateien:
 | Datei | Inhalt |
 |---|---|
 | `mobile/app.json` | App-Name, Symbol, Backend-Adresse und öffentlicher Schlüssel |
-| `mobile/src/app/` | Screens (Expo Router): `(tabs)/index`, `releases`, `kategorien`, `einstellungen`, `release/[id]` |
+| `mobile/src/app/` | Screens (Expo Router): `(tabs)/index`, `releases`, `kategorien`, `einstellungen`, `release/[id]`, `pruefplan` |
 | `mobile/src/theme/tokens.ts` | Farben, Schatten, Schriften aus Design C |
 | `mobile/src/data/radar.tsx` | Laden der Daten aus Supabase |
-| `mobile/src/data/settings.tsx` | Einstellungen + Push-Anmeldung |
+| `mobile/src/data/settings.tsx` | Einstellungen, Prüfplan und Anmeldung des Geräts beim Backend |
+| `mobile/src/lib/schedule.ts` | Rechenlogik des Prüfplans (gleiche Logik wie im Backend) |
+| `mobile/src/components/BenchmarkTable.tsx` | Benchmark-Tabelle der Detailansicht |
 
 #### Updates in der App
 
-Die App fragt beim Start und auf Knopfdruck (Einstellungen → App → „Prüfen“) das neueste **GitHub Release** von `westwarddev/ai-release-radar` ab. Ist dessen Version (Tag `v1.0.1` usw.) höher als die installierte, lädt sie die angehängte APK herunter und öffnet die Android-Installation. Beim ersten Mal fragt Android, ob „Release Radar“ Apps installieren darf (Berechtigung `REQUEST_INSTALL_PACKAGES`).
+Die App fragt beim Start und auf Knopfdruck (Einstellungen → App → „Prüfen“) das neueste **GitHub Release** von `westwarddev/ai-release-radar` ab. Ist dessen Version (Tag `v1.1.0` usw.) höher als die installierte, lädt sie die angehängte APK herunter und öffnet die Android-Installation. Beim ersten Mal fragt Android, ob die App andere Apps installieren darf (Berechtigung `REQUEST_INSTALL_PACKAGES`).
 
-Ein Update veröffentlichen: Version in `mobile/app.json` erhöhen, APK bauen und als Release mit angehängter `.apk` veröffentlichen (Skript folgt mit dem APK-Bau).
+Ein Update veröffentlichen (baut die APK in der Expo-Cloud, dauert 10–20 Minuten):
 
-Der öffentliche Supabase-Schlüssel in `app.json` ist bewusst in der App: Er erlaubt nur das Lesen der freigegebenen Tabellen und die Push-Anmeldung. Der Anthropic-Schlüssel und der Server-Schlüssel liegen ausschließlich in Supabase.
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\release-app.ps1 -Version 1.1.1 -Notes "Was ist neu"
+```
+
+Der öffentliche Supabase-Schlüssel in `app.json` ist bewusst in der App: Er erlaubt nur das Lesen der freigegebenen Tabellen und die Anmeldung des eigenen Geräts. Der Anthropic-Schlüssel und der Server-Schlüssel liegen ausschließlich in Supabase.
 
 ### Phase 4 – Testen und Fertigstellen
 
+## Prüfplan (seit 1.1)
+
+Jedes Handy legt selbst fest, **wie oft** und **wann** Novum prüft (Einstellungen → Prüfplan):
+
+- **Abstand:** alle 5, 15 oder 30 Minuten, stündlich, alle 3, 6 oder 12 Stunden oder einmal täglich
+- **Zeitfenster:** z. B. 07:00–23:00 (darf über Mitternacht gehen) oder „rund um die Uhr“; bei „täglich“ nur die Uhrzeit
+- Prüfzeiten = Beginn + Vielfache des Abstands, bis zum Ende des Fensters (beide Enden inklusive). Beispiel „alle 30 Min., 07:00–23:00“ = 33 Prüfungen am Tag.
+- Die Zeiten gelten in der Zeitzone des Handys (Sommer-/Winterzeit wird berücksichtigt).
+
+So läuft es im Backend:
+
+1. Die App meldet ihren Plan über `register_device` an (beim Start und bei jeder Änderung). Das Gerät bekommt dabei nur eine zufällige ID, keine persönlichen Daten.
+2. pg_cron ruft alle 5 Minuten (`radar-takt`) die Funktion `scan` mit `trigger: 'tick'` auf.
+3. Die Funktion prüft, ob für irgendein aktives Gerät (App in den letzten 30 Tagen geöffnet) eine Prüfzeit fällig ist. Wenn nicht, endet der Aufruf sofort, ohne Kosten.
+4. Ist ein Gerät dran, läuft ein vollständiger Scan. Danach bekommen genau die fälligen Geräte ihre Push-Nachrichten (nur Neues seit ihrer letzten Benachrichtigung, passend zu Kategorien und Mindest-Wichtigkeit, höchstens 5 auf einmal).
+5. Ist kein Gerät angemeldet, prüft das Backend trotzdem stündlich, damit die Liste aktuell bleibt.
+
+Die Rechenlogik steht zweimal im Code, in `supabase/functions/scan/schedule.ts` (Backend) und in `mobile/src/lib/schedule.ts` (App). `tests/schedule.test.ts` prüft, dass beide gleich rechnen.
+
+## Benchmarks (seit 1.1)
+
+Für jedes neue Release liest Claude Haiku die Benchmark-Ergebnisse aus der Originalmeldung (`benchmarks.ts`):
+
+- Gelesen werden die Tabellen und der Text der Originalseite(n) und bis zu 6 Diagramm-Bilder (nur Bilder, deren Beschreibung oder Dateiname nach Benchmark/Diagramm aussieht).
+- Spalten: zuerst das neue Modell, dann bis zu 4 Vergleichsmodelle aus der Meldung. Höchstens 12 Zeilen.
+- **Keine erfundenen Werte:** Ohne Diagramm-Bilder muss jede Zahl wörtlich im Text der Quelle stehen, sonst wird sie verworfen. Aus Diagrammen werden nur aufgedruckte Zahlen übernommen, nie aus Balkenlängen geschätzt. Preise sind keine Benchmarks und werden entfernt.
+- Gibt eine Meldung keine Benchmarks her, zeigt die App wie bisher die Zusammenfassung.
+- Höchstens 2 Releases pro Scan. Klappt das Auslesen nicht, versucht es das Backend bis zu 3 Tage lang stündlich erneut.
+
 ## Der Scanner im Detail
 
-Die Edge Function `supabase/functions/scan` erledigt bei jedem Lauf vier Dinge:
+Die Edge Function `supabase/functions/scan` erledigt bei jedem Lauf diese Dinge:
 
 1. **Quellen lesen** – RSS-Feeds bzw. News-Seiten von Firmen ohne Feed (`feeds.ts`).
 2. **Neue Artikel speichern** – jeder Artikel bekommt einen normalisierten Link-Schlüssel (`url_key`). Bekannte Artikel lehnt die Datenbank ab, sie werden nie zweimal bewertet.
 3. **Bewerten mit Claude Haiku 5.5** (`classify.ts`) – Claude liest die Artikelseite und entscheidet: bedeutende Veröffentlichung? Art (neues Modell, Update, Produkt), Kategorie (Language, Image, Video, Audio, Agents, Other), Wichtigkeit 1–5, kurze deutsche Zusammenfassung. Gespeichert wird nur, was bedeutend ist und mindestens Wichtigkeit 3 hat. Claude fasst nur zusammen, was in der Originalmeldung steht; Quelle und Datum stammen immer aus der Originalquelle.
-4. **Push verschicken** (`push.ts`) – neue Veröffentlichungen gehen über den kostenlosen Expo Push Service an angemeldete Handys (je nach Kategorie- und Wichtigkeitseinstellung).
+4. **Benchmarks auslesen** (`benchmarks.ts`) – siehe oben.
+5. **Push verschicken** (`push.ts`) – an die Geräte, deren Prüfzeit gerade fällig ist, über den kostenlosen Expo Push Service.
 
-### Zeitplan
+### Zeitplan (pg_cron)
 
 | Job | Wann | Was |
 |---|---|---|
-| `radar-hauptscan` | 08:00 und 20:00 Uhr deutscher Zeit | alle Quellen |
-| `radar-schnellcheck` | alle 15 Minuten (:05, :20, :35, :50) | die wichtigsten Quellen – für zeitnahe Erkennung großer Releases |
-| `radar-aufraeumen` | sonntags 03:30 UTC | alte Zeitplan-Protokolle löschen |
-
-pg_cron rechnet in UTC. Der Hauptscan startet deshalb zu allen vier möglichen UTC-Stunden, und die Datenbankfunktion `private.trigger_scan()` lässt nur 08 und 20 Uhr Berliner Zeit durch. So stimmt es im Sommer und im Winter.
+| `radar-takt` | alle 5 Minuten | fragt `scan`, ob ein Gerät eine Prüfung braucht (siehe „Prüfplan“) |
+| `radar-aufraeumen` | sonntags 03:30 UTC | Zeitplan-Protokolle älter als 7 Tage und Scan-Protokolle älter als 90 Tage löschen |
 
 ### Duplikatschutz (drei Ebenen)
 
@@ -132,10 +171,11 @@ pg_cron rechnet in UTC. Der Hauptscan startet deshalb zu allen vier möglichen U
 ### Kostenkontrolle
 
 - Die KI bewertet nur neue Artikel aus den letzten 10 Tagen. Allgemeine Feeds (Google Blog, Meta Newsroom) laufen vorher durch einen kostenlosen Stichwortfilter.
-- Höchstens 25 Bewertungen pro Hauptscan bzw. 10 pro Schnellcheck; der Rest folgt im nächsten Lauf.
-- **Monatsbudget:** Ab 3 $ Verbrauch im Monat pausiert die KI-Bewertung bis zum Monatswechsel. Einstellbar über das Secret `MONTHLY_AI_BUDGET_USD`.
+- Bekannte Artikel kosten nichts: Auch ein Prüfplan „alle 5 Minuten“ verursacht nur Kosten, wenn wirklich etwas Neues erscheint.
+- Höchstens 25 Bewertungen und 2 Benchmark-Auslesungen pro Scan; der Rest folgt im nächsten Lauf.
+- **Monatsbudget:** Ab 10 $ Verbrauch im Monat pausiert die KI bis zum Monatswechsel. Einstellbar über das Secret `MONTHLY_AI_BUDGET_USD`.
 - Jeder Lauf protokolliert Tokens und Kosten in `scan_runs`.
-- Gemessen: etwa 0,0003–0,0005 $ pro bewertetem Artikel. Der erste Komplettlauf über alle Quellen (53 Bewertungen) kostete rund 3 Cent.
+- Gemessen: etwa 0,0003–0,0005 $ pro bewertetem Artikel und 0,0005–0,004 $ pro Benchmark-Tabelle (mit Diagramm-Bildern teurer). Das Auslesen aller 6 vorhandenen Releases kostete zusammen rund 1 Cent.
 - Zusätzlich gilt das Ausgabenlimit des Anthropic-Arbeitsbereichs `ai-release-radar`.
 
 ### Quellen
@@ -153,6 +193,8 @@ pg_cron rechnet in UTC. Der Hauptscan startet deshalb zu allen vier möglichen U
 | Black Forest Labs | bfl.ai/blog | News-Seite | ja |
 | Midjourney | – | – | – |
 
+Die Spalte „Schnellcheck“ wird seit 1.1 nicht mehr genutzt: Jeder Scan liest alle Quellen.
+
 **Midjourney:** Die Website blockiert automatische Abrufe (Bot-Schutz), und die Update-Seite ist nur für Mitglieder sichtbar. Eine öffentliche offizielle Quelle gibt es derzeit nicht.
 
 Beim allerersten Abruf einer Quelle werden nur Artikel mit belegbarem, aktuellem Datum bewertet. So landen keine alten Meldungen als „neu“ in der App.
@@ -165,9 +207,13 @@ Neue Quelle hinzufügen: eine Zeile in `public.sources` (für News-Seiten mit `l
 npm test
 ```
 
-Testet die Lese-, Datums-, Filter- und Duplikat-Logik mit Beispieldaten aus `tests/fixtures/` (ohne Internet).
+Testet ohne Internet mit Beispieldaten aus `tests/fixtures/`:
 
-Die KI-Bewertung lässt sich ohne Speichern prüfen: Die Funktion `scan` nimmt im Modus `classify-test` Beispielmeldungen (`tests/classify-samples.json`) oder IDs bereits gefundener Artikel entgegen und gibt nur Claudes Urteil zurück.
+- die Lese-, Datums-, Filter- und Duplikat-Logik des Scanners
+- den Prüfplan (Prüfzeiten, Fenster über Mitternacht, Zeitzonen, App und Backend rechnen gleich)
+- das Benchmark-Auslesen (Tabellen, Diagramm-Bilder, Werte-Prüfung gegen die Quelle, Preise entfernen)
+
+Die KI-Bewertung lässt sich ohne Speichern prüfen: Die Funktion `scan` nimmt im Modus `classify-test` Beispielmeldungen (`tests/classify-samples.json`) oder IDs bereits gefundener Artikel entgegen und gibt nur Claudes Urteil zurück. Mit `{"mode": "benchmarks", "release_ids": [...]}` liest sie die Benchmarks einzelner Releases neu aus (Aufruf mit dem Server-Schlüssel).
 
 ## Nützliche Befehle (im Projektordner)
 
@@ -183,6 +229,12 @@ npx.cmd supabase functions deploy scan --no-verify-jwt --use-api
 
 Lädt die Scan-Funktion neu hoch. `--no-verify-jwt` ist richtig so: Die Funktion prüft selbst, ob der Aufruf vom Zeitplan (geheimer Auslöser im Vault) oder mit dem Server-Schlüssel kommt.
 
+```bash
+npm --prefix mobile run typecheck
+```
+
+Prüft den App-Code auf Typfehler.
+
 ## Datenbank
 
 Das Schema liegt in `supabase/migrations/`. Es gibt diese Tabellen:
@@ -191,29 +243,30 @@ Das Schema liegt in `supabase/migrations/`. Es gibt diese Tabellen:
 |---|---|---|
 | `companies` | beobachtete Unternehmen | lesen |
 | `sources` | Quellen (RSS-Feeds, News-Seiten) je Unternehmen, inkl. Zustand des letzten Abrufs | lesen |
-| `releases` | bedeutende Veröffentlichungen mit Kategorie, Wichtigkeit (1–5), Originalquelle und Datum | lesen |
+| `releases` | bedeutende Veröffentlichungen mit Kategorie, Wichtigkeit (1–5), Benchmarks, Originalquelle und Datum | lesen |
 | `scan_runs` | Protokoll jedes Scans inkl. KI-Verbrauch und Kosten | lesen |
 | `source_items` | jeder je gefundene Artikel mit Status und Begründung der KI | – |
-| `push_devices` | Push-Tokens der Handys | – (nur Anmeldung über `register_push_device`) |
+| `devices` | Handys mit Prüfplan, Zeitzone, Push-Token und Benachrichtigungs-Einstellungen | – (nur eigenes Gerät anmelden über `register_device`) |
 
-Schreiben dürfen ausschließlich die Server-Funktionen. Die Funktion `register_push_device` ist bewusst ohne Login aufrufbar, damit die App ihren Push-Token anmelden kann. Sie prüft das Token-Format und gibt keine Daten zurück.
+Schreiben dürfen ausschließlich die Server-Funktionen. Die Funktion `register_device` ist bewusst ohne Login aufrufbar, damit die App ihr Gerät anmelden kann. Sie prüft alle Angaben (Abstand, Zeitfenster, Zeitzone, Kategorien, Token-Format) und gibt keine Daten zurück.
 
 ## Einstellungen (Supabase Secrets)
 
 | Name | Pflicht | Bedeutung |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | ja | API-Schlüssel aus dem Anthropic-Arbeitsbereich `ai-release-radar` |
-| `MONTHLY_AI_BUDGET_USD` | nein (Standard 3) | Monatsbudget für KI-Bewertungen in US-Dollar |
+| `MONTHLY_AI_BUDGET_USD` | nein (Standard 10) | Monatsbudget für die KI in US-Dollar |
 | `MAX_AGE_DAYS` | nein (Standard 10) | ältere Artikel werden ignoriert |
 
 ## Sicherheit
 
 - API-Schlüssel liegen ausschließlich als **Supabase Secrets** auf dem Server – nie in der App und nie in dieser Projektmappe.
 - Der Auslöser für den Zeitplan wird in der Datenbank erzeugt und liegt verschlüsselt im Supabase Vault.
-- Die App bekommt nur Leserechte auf das, was sie anzeigt (Row Level Security).
+- Die App bekommt nur Leserechte auf das, was sie anzeigt (Row Level Security). Geräte kann sie nur anmelden, nicht lesen.
 - Artikeltexte gelten für Claude als reines Datenmaterial; eingeschmuggelte Anweisungen werden ignoriert (getestet).
 - Passwörter und Schlüssel werden nicht in den Chat kopiert.
 
 ## Hinweise
 
-- **Pausieren im Free Plan:** Supabase pausiert kostenlose Projekte nach einer Woche ohne Aktivität. Die automatischen Scans rufen das Projekt alle 15 Minuten auf; ob das als Aktivität zählt, wird in Phase 4 überprüft.
+- **Pausieren im Free Plan:** Supabase pausiert kostenlose Projekte nach einer Woche ohne Aktivität. Der Takt ruft das Projekt alle 5 Minuten auf; ob das als Aktivität zählt, wird in Phase 4 überprüft.
+- **Push auf Android** braucht noch ein kostenloses Firebase-Projekt (Phase 3, Schritt 3). Bis dahin zeigt die App neue Releases beim Öffnen an.

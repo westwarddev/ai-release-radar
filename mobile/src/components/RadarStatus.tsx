@@ -1,7 +1,11 @@
-// Status-Pille des Radars (Start-Screen)
-import { StyleSheet, View } from 'react-native';
+// Status-Pille (Start-Screen): letzter Scan und nächste Prüfung laut eigenem Prüfplan
+import { router } from 'expo-router';
+import { useEffect, useState } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 import { useRadar } from '@/data/radar';
-import { formatTime, nextMainScan } from '@/lib/format';
+import { useSettings } from '@/data/settings';
+import { formatTime, formatUpcoming } from '@/lib/format';
+import { nextCheck } from '@/lib/schedule';
 import { colors, shadows } from '@/theme/tokens';
 import { T } from './ui';
 
@@ -11,19 +15,19 @@ export function useRadarStatusText() {
   const sourceCount = sources.length;
   switch (health) {
     case 'ok':
-      return { tone: 'green' as const, title: 'Radar aktiv', detail: `Scan ${scanTime} · ${sourceCount} Quellen` };
+      return { tone: 'green' as const, title: 'Novum ist aktiv', detail: `Geprüft ${scanTime} · ${sourceCount} Quellen` };
     case 'warning':
       return {
         tone: 'orange' as const,
-        title: 'Radar aktiv – mit Hinweis',
+        title: 'Aktiv – mit Hinweis',
         detail: failingSources.length > 0
           ? `${failingSources.length} ${failingSources.length === 1 ? 'Quelle' : 'Quellen'} nicht erreichbar`
-          : `Letzter Scan ${scanTime} – Zeitplan verzögert`,
+          : `Letzte Prüfung ${scanTime} – Zeitplan verzögert`,
       };
     case 'error':
-      return { tone: 'red' as const, title: 'Letzter Scan fehlgeschlagen', detail: `Versuch um ${scanTime}` };
+      return { tone: 'red' as const, title: 'Letzte Prüfung fehlgeschlagen', detail: `Versuch um ${scanTime}` };
     default:
-      return { tone: 'muted' as const, title: 'Radar wird geladen', detail: 'Status wird abgefragt …' };
+      return { tone: 'muted' as const, title: 'Status wird geladen', detail: 'Einen Moment …' };
   }
 }
 
@@ -34,11 +38,28 @@ const TONE = {
   muted: { bg: colors.s3, dot: colors.t3, ring: 'rgba(108, 116, 122, 0.25)' },
 };
 
+/** Nächste Prüfung laut Prüfplan; aktualisiert sich jede Minute von selbst. */
+export function useNextCheck(): Date {
+  const { settings } = useSettings();
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const id = setInterval(() => setNow(new Date()), 30_000);
+    return () => clearInterval(id);
+  }, []);
+  return nextCheck(settings.schedule, now);
+}
+
 export function RadarStatusPill() {
   const status = useRadarStatusText();
   const tone = TONE[status.tone];
+  const next = useNextCheck();
   return (
-    <View style={styles.pill} accessibilityRole="summary">
+    <Pressable
+      style={({ pressed }) => [styles.pill, pressed && { opacity: 0.9 }]}
+      accessibilityRole="button"
+      accessibilityLabel={`${status.title}. Nächste Prüfung ${formatUpcoming(next)}. Prüfplan öffnen`}
+      onPress={() => router.push('/pruefplan')}
+    >
       <View style={[styles.icon, { backgroundColor: tone.bg }]}>
         <View style={[styles.dot, { backgroundColor: tone.dot, boxShadow: `0 0 0 4px ${tone.ring}` }]} />
       </View>
@@ -49,10 +70,10 @@ export function RadarStatusPill() {
         </T>
       </View>
       <View style={styles.next}>
-        <T size={10.5} weight="bold" color={colors.t3} lh={13}>Nächster Scan</T>
-        <T size={15} weight="extrabold" lh={19} ls={-0.15}>{formatTime(nextMainScan())}</T>
+        <T size={10.5} weight="bold" color={colors.t3} lh={13}>Nächste Prüfung</T>
+        <T size={15} weight="extrabold" lh={19} ls={-0.15}>{formatUpcoming(next)}</T>
       </View>
-    </View>
+    </Pressable>
   );
 }
 

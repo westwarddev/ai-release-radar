@@ -1,15 +1,18 @@
-// 05 Einstellungen: Benachrichtigungen und Status des Radars
+// 05 Einstellungen: Prüfplan, Benachrichtigungen und Status
 import Constants from 'expo-constants';
+import { router } from 'expo-router';
 import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useDockSpace } from '@/components/FloatingTabBar';
 import { Icon } from '@/components/Icon';
-import { useRadarStatusText } from '@/components/RadarStatus';
+import { useNextCheck, useRadarStatusText } from '@/components/RadarStatus';
 import { UpdateCard } from '@/components/UpdateViews';
 import { IconCircle, LargeTitle, Segmented, T, Toggle } from '@/components/ui';
 import { useRadar } from '@/data/radar';
 import { useSettings } from '@/data/settings';
 import { CATEGORIES } from '@/lib/catalog';
+import { formatUpcoming } from '@/lib/format';
+import { describeSchedule } from '@/lib/schedule';
 import { colors, shadows } from '@/theme/tokens';
 
 export default function EinstellungenScreen() {
@@ -19,6 +22,7 @@ export default function EinstellungenScreen() {
   const { sources, failingSources } = useRadar();
   const status = useRadarStatusText();
   const activeCategories = settings.categories.length;
+  const next = useNextCheck();
 
   const statusPill = {
     green: { bg: colors.greenDim, fg: colors.green, label: 'Aktiv' },
@@ -33,6 +37,27 @@ export default function EinstellungenScreen() {
       contentContainerStyle={{ paddingTop: insets.top + 8, paddingHorizontal: 20, paddingBottom: dockSpace }}
     >
       <View style={{ height: 52, justifyContent: 'center' }}><LargeTitle>Einstellungen</LargeTitle></View>
+
+      <T size={13} weight="bold" color={colors.t3} style={styles.groupLabel}>Prüfplan</T>
+
+      <Pressable
+        onPress={() => router.push('/pruefplan')}
+        accessibilityRole="button"
+        accessibilityLabel={`Prüfplan: ${describeSchedule(settings.schedule)}. Ändern`}
+        style={({ pressed }) => [styles.card, styles.planCard, pressed && { transform: [{ scale: 0.985 }], opacity: 0.92 }]}
+      >
+        <View style={styles.row}>
+          <IconCircle icon="clock" tone="green" />
+          <View style={styles.text}>
+            <T size={15} weight="bold" ls={-0.15}>Wann geprüft wird</T>
+            <T size={12.5} lh={17} color={colors.t3} style={{ marginTop: 1 }} numberOfLines={1}>{describeSchedule(settings.schedule)}</T>
+          </View>
+          <View style={styles.nextChip}>
+            <T size={12} weight="extrabold" color={colors.green}>{formatUpcoming(next)}</T>
+          </View>
+          <Icon name="chev-r" size={18} color={colors.t3} />
+        </View>
+      </Pressable>
 
       <T size={13} weight="bold" color={colors.t3} style={styles.groupLabel}>Benachrichtigungen</T>
 
@@ -96,7 +121,7 @@ export default function EinstellungenScreen() {
         </View>
       </View>
 
-      <T size={13} weight="bold" color={colors.t3} style={styles.groupLabel}>Radar</T>
+      <T size={13} weight="bold" color={colors.t3} style={styles.groupLabel}>Status</T>
 
       <View style={styles.card}>
         <View style={styles.row}>
@@ -108,13 +133,6 @@ export default function EinstellungenScreen() {
           <View style={[styles.statPill, { backgroundColor: statusPill.bg }]}>
             <View style={[styles.statDot, { backgroundColor: statusPill.fg }]} />
             <T size={12.5} weight="bold" color={statusPill.fg}>{statusPill.label}</T>
-          </View>
-        </View>
-        <View style={[styles.row, styles.divided]}>
-          <IconCircle icon="clock" />
-          <View style={styles.text}>
-            <T size={15} weight="bold" ls={-0.15}>Zeitplan</T>
-            <T size={12.5} lh={17} color={colors.t3} style={{ marginTop: 1 }}>08:00 und 20:00 · Schnellcheck alle 15 Min.</T>
           </View>
         </View>
         <View style={[styles.row, styles.divided]}>
@@ -132,8 +150,8 @@ export default function EinstellungenScreen() {
       <UpdateCard />
 
       <T size={12} lh={18} color={colors.t3} style={styles.footer}>
-        Release Radar {Constants.expoConfig?.version ?? ''} · Nur offizielle Meldungen mit Originalquelle und Datum.
-        Zusammenfassungen von Claude Haiku.
+        Novum {Constants.expoConfig?.version ?? ''} · Nur offizielle Meldungen mit Originalquelle und Datum.
+        Zusammenfassungen und Benchmarks von Claude Haiku.
       </T>
     </ScrollView>
   );
@@ -153,4 +171,6 @@ const styles = StyleSheet.create({
   statPill: { flexDirection: 'row', alignItems: 'center', gap: 7, height: 28, paddingLeft: 10, paddingRight: 12, borderRadius: 14 },
   statDot: { width: 7, height: 7, borderRadius: 4 },
   footer: { marginTop: 22, marginHorizontal: 6, textAlign: 'center' },
+  planCard: { paddingVertical: 16 },
+  nextChip: { height: 26, paddingHorizontal: 10, borderRadius: 13, backgroundColor: colors.greenDim, justifyContent: 'center' },
 });

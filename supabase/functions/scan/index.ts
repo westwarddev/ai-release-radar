@@ -1,21 +1,26 @@
-// AI Release Radar – Scan-Funktion
+// Novum – Scan-Funktion
 //
 // Ablauf eines Scans:
 //   1. Quellen abrufen (RSS-Feeds und News-Seiten)
 //   2. Neue Artikel speichern – bekannte URLs werden von der Datenbank aussortiert (url_key)
 //   3. Neue Artikel von Claude Haiku bewerten lassen (mit Obergrenzen und Monatsbudget)
-//   4. Bedeutende Veröffentlichungen speichern und Push-Nachrichten verschicken
+//   4. Bedeutende Veröffentlichungen speichern, Benchmarks aus der Originalmeldung auslesen
+//   5. Geräte, deren Prüfzeit erreicht ist, per Push benachrichtigen
 //
 // Aufruf:
-//   - Zeitplan (pg_cron) mit Header x-radar-secret   → {"trigger": "scheduled" | "quick"}
+//   - Takt (pg_cron, alle 5 Min.) mit Header x-radar-secret → {"trigger": "tick"}
+//       prüft nur, wenn bei mindestens einem Gerät laut Prüfplan eine Prüfung fällig ist
 //   - manuell mit Service-Role-Schlüssel (Bearer)    → {"trigger": "manual", "wait": true}
+//   - Benchmarks nachträglich auslesen                → {"mode": "benchmarks", "release_ids": [...], "wait": true}
 //   - Testmodus ohne Speichern                        → {"mode": "classify-test", "items": [...], "known": [...]}
 
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
 import Anthropic from 'npm:@anthropic-ai/sdk@1.20.0';
 import { extractLinks, isTooOld, parseArticle, parseFeed, passesPrefilter, urlKey, type ArticleInfo, type FeedItem } from './feeds.ts';
 import { classify, type Candidate, type KnownRelease } from './classify.ts';
-import { sendPushNotifications, type PushResult } from './push.ts';
+import { sendDuePushes, type PushDevice, type PushResult } from './push.ts';
+import { benchmarkMaterial, downloadImages, extractBenchmarks, type BenchmarkMaterial, type ExtractResult } from './benchmarks.ts';
+import { isDue } from './schedule.ts';
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
 
@@ -23,15 +28,19 @@ type Trigger = 'scheduled' | 'quick' | 'manual';
 
 const CONFIG = {
   maxAgeDays: Number(Deno.env.get('MAX_AGE_DAYS') ?? 10),                 // ältere Artikel werden ignoriert
-  monthlyBudgetUsd: Number(Deno.env.get('MONTHLY_AI_BUDGET_USD') ?? 3),   // harte Kostenbremse pro Monat
+  monthlyBudgetUsd: Number(Deno.env.get('MONTHLY_AI_BUDGET_USD') ?? 10),  // harte Kostenbremse pro Monat
   maxAiItems: { scheduled: 25, manual: 25, quick: 10 } as Record<Trigger, number>,
   baselineHtmlItems: 5,      // erster Abruf einer News-Seite: nur die obersten Links prüfen
   sourceConcurrency: 6,
   companyConcurrency: 4,
   analysisDeadlineMs: 100_000, // danach keine neuen KI-Bewertungen mehr starten (Limit: 150 s)
+  benchmarksPerRun: 2,         // Benchmark-Auslesen pro Scan (der Rest folgt beim nächsten Scan)
+  benchmarkStartBeforeMs: 95_000, // später im Scan kein neues Auslesen mehr beginnen
+  activeDeviceDays: 30,        // Geräte, die die App so lange nicht geöffnet haben, zählen nicht mehr
+  fallbackIntervalMin: 60,     // ohne aktive Geräte: stündlich prüfen
 };
 
-const USER_AGENT = 'AIReleaseRadar/1.0 (private news monitor)';
+const USER_AGENT = 'Novum/1.1 (private news monitor)';
 
 const SUPABASE_URL = Deno.env.get('SUPABASE_URL')!;
 const SERVICE_ROLE_KEY = Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!;
@@ -122,6 +131,7 @@ interface Stats {
   ai_errors: number;
   notes: string[];
   new_releases: { company: string; title: string; category: string; importance: number }[];
+  benchmarks_checked: number;
   push?: PushResult;
 }
 
@@ -366,7 +376,12 @@ async function analyzeItem(
   await finish({ status: 'irrelevant', title, published_at: publishedAt, ai_reason: verdict.reason });
 }
 
-async function runScan(db: SupabaseClient, trigger: Trigger) {
+interface ScanOptions {
+  dueDevices?: DeviceRow[];
+  checkedAt?: Date;
+}
+
+async function runScan(db: SupabaseClient, trigger: Trigger, options: ScanOptions = {}) {
   const startedAt = Date.now();
   // Läufe, die beim Zeitlimit abgebrochen wurden, sauber als Fehler abschließen (sonst „läuft“ ewig).
   await db.from('scan_runs')
@@ -380,7 +395,7 @@ async function runScan(db: SupabaseClient, trigger: Trigger) {
   const stats: Stats = {
     sources_checked: 0, sources_failed: 0, items_found: 0, items_new: 0, items_analyzed: 0,
     releases_created: 0, duplicates_found: 0, input_tokens: 0, output_tokens: 0, cost_usd: 0,
-    ai_errors: 0, notes: [], new_releases: [],
+    ai_errors: 0, notes: [], new_releases: [], benchmarks_checked: 0,
   };
   let status = 'success';
   let fatal: string | null = null;
@@ -400,8 +415,13 @@ async function runScan(db: SupabaseClient, trigger: Trigger) {
     const { companyNames, sourceNames } = await loadNames(db);
     const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY'), timeout: 60_000, maxRetries: 2 });
     await analyzePending(db, anthropic, run.id, trigger, stats, companyNames, sourceNames);
+    await processBenchmarks(db, anthropic, stats, startedAt);
 
-    stats.push = await sendPushNotifications(db);
+    if (options.dueDevices?.length) {
+      const checkedAt = options.checkedAt ?? new Date(startedAt);
+      stats.push = await sendDuePushes(db, options.dueDevices, checkedAt);
+      await db.from('devices').update({ last_check_at: checkedAt.toISOString() }).in('id', options.dueDevices.map((d) => d.id));
+    }
     if (stats.sources_failed > 0 || stats.ai_errors > 0) status = 'partial';
   } catch (e) {
     status = 'error';
@@ -426,6 +446,179 @@ async function runScan(db: SupabaseClient, trigger: Trigger) {
   }).eq('id', run.id);
 
   return { run_id: run.id, trigger, status, duration_s: Math.round((Date.now() - startedAt) / 100) / 10, ...stats, cost_usd: Number(stats.cost_usd.toFixed(6)) };
+}
+
+// ---------------------------------------------------------------------------
+// Prüfplan: Welche Geräte sind jetzt dran?
+// ---------------------------------------------------------------------------
+
+interface DeviceRow extends PushDevice {
+  time_zone: string;
+  interval_minutes: number;
+  window_start: number;
+  window_end: number;
+  last_check_at: string | null;
+  created_at: string;
+}
+
+async function planTick(db: SupabaseClient, now: Date): Promise<{ scan: boolean; due: DeviceRow[]; reason: string }> {
+  const activeSince = new Date(now.getTime() - CONFIG.activeDeviceDays * 86_400_000).toISOString();
+  const { data, error } = await db
+    .from('devices')
+    .select('id, push_token, push_enabled, categories, min_importance, notified_until, time_zone, interval_minutes, window_start, window_end, last_check_at, created_at')
+    .gte('last_seen_at', activeSince)
+    .returns<DeviceRow[]>();
+  if (error) throw new Error(`Geräte nicht lesbar: ${error.message}`);
+  const devices = data ?? [];
+
+  const due = devices.filter((d) => {
+    try {
+      const schedule = { intervalMinutes: d.interval_minutes, windowStart: d.window_start, windowEnd: d.window_end };
+      return isDue(schedule, now, new Date(d.last_check_at ?? d.created_at), d.time_zone);
+    } catch {
+      return false; // z. B. unbekannte Zeitzone
+    }
+  });
+  if (due.length > 0) return { scan: true, due, reason: `${due.length} Gerät(e) fällig` };
+
+  if (devices.length === 0) {
+    // Noch niemand hat einen Prüfplan: stündlicher Grundtakt, damit die Daten aktuell bleiben.
+    const { data: last } = await db.from('scan_runs').select('started_at').order('started_at', { ascending: false }).limit(1);
+    const lastAt = last?.[0] ? Date.parse(last[0].started_at) : 0;
+    if (now.getTime() - lastAt >= (CONFIG.fallbackIntervalMin - 3) * 60_000) {
+      return { scan: true, due: [], reason: 'Grundtakt (keine aktiven Geräte)' };
+    }
+  }
+  return { scan: false, due: [], reason: 'Keine Prüfung fällig' };
+}
+
+// ---------------------------------------------------------------------------
+// Benchmarks aus der Originalmeldung
+// ---------------------------------------------------------------------------
+
+interface BenchmarkReleaseRow {
+  id: string;
+  title: string;
+  product_name: string | null;
+  source_url: string;
+  benchmarks: unknown;
+  benchmarks_checked_at: string | null;
+  detected_at: string;
+  companies: { name: string } | null;
+}
+
+const BENCHMARK_SELECT = 'id, title, product_name, source_url, benchmarks, benchmarks_checked_at, detected_at, companies(name)';
+
+/** Noch nicht geprüft – oder fehlgeschlagen, dann stündlich neu versuchen (höchstens 3 Tage lang). */
+async function pendingBenchmarkReleases(db: SupabaseClient): Promise<BenchmarkReleaseRow[]> {
+  const { data } = await db
+    .from('releases')
+    .select(BENCHMARK_SELECT)
+    .or('benchmarks_checked_at.is.null,benchmarks.is.null')
+    .order('detected_at', { ascending: false })
+    .limit(20)
+    .returns<BenchmarkReleaseRow[]>();
+  const hourAgo = Date.now() - 3_600_000;
+  const threeDaysAgo = Date.now() - 3 * 86_400_000;
+  return (data ?? []).filter((r) =>
+    !r.benchmarks_checked_at ||
+    (Date.parse(r.benchmarks_checked_at) < hourAgo && Date.parse(r.detected_at) > threeDaysAgo));
+}
+
+async function benchmarkRelease(db: SupabaseClient, anthropic: Anthropic, release: BenchmarkReleaseRow): Promise<ExtractResult> {
+  // Originalquelle plus weitere offizielle Meldungen zum selben Release
+  const { data: items } = await db
+    .from('source_items')
+    .select('url')
+    .eq('release_id', release.id)
+    .in('status', ['relevant', 'duplicate'])
+    .limit(5);
+  const urls = [...new Set([release.source_url, ...(items ?? []).map((i) => i.url as string)])].slice(0, 3);
+
+  const materials: BenchmarkMaterial[] = [];
+  for (const url of urls) {
+    try {
+      const { text, finalUrl } = await fetchText(url, 12_000);
+      materials.push(benchmarkMaterial(text, finalUrl));
+    } catch {
+      // z. B. Bot-Schutz – dann bleiben die anderen Quellen
+    }
+  }
+  if (materials.length === 0) throw new Error('Originalquelle nicht erreichbar');
+
+  const name = release.product_name || release.title;
+  const company = release.companies?.name ?? '';
+  const images = await downloadImages(materials.flatMap((m) => m.images), USER_AGENT);
+  let result: ExtractResult;
+  try {
+    result = await extractBenchmarks(anthropic, name, company, materials, images);
+  } catch (e) {
+    // Ein Bild, das die API nicht annimmt, soll das Auslesen der Tabellen nicht verhindern.
+    if (images.length === 0 || !(e instanceof Anthropic.BadRequestError)) throw e;
+    result = await extractBenchmarks(anthropic, name, company, materials, []);
+  }
+
+  await db.from('releases')
+    .update({ benchmarks: result.table, benchmarks_checked_at: new Date().toISOString() })
+    .eq('id', release.id);
+  return result;
+}
+
+async function processBenchmarks(db: SupabaseClient, anthropic: Anthropic, stats: Stats, startedAt: number): Promise<void> {
+  const pending = await pendingBenchmarkReleases(db);
+  for (const release of pending.slice(0, CONFIG.benchmarksPerRun)) {
+    if (Date.now() - startedAt > CONFIG.benchmarkStartBeforeMs) break;
+    if ((await monthCostUsd(db)) + stats.cost_usd >= CONFIG.monthlyBudgetUsd) break;
+    try {
+      const r = await benchmarkRelease(db, anthropic, release);
+      stats.benchmarks_checked++;
+      stats.input_tokens += r.inputTokens;
+      stats.output_tokens += r.outputTokens;
+      stats.cost_usd += r.costUsd;
+    } catch (e) {
+      stats.notes.push(`Benchmarks ${release.product_name || release.title}: ${e instanceof Error ? e.message : e}`.slice(0, 300));
+      await db.from('releases').update({ benchmarks_checked_at: new Date().toISOString() }).eq('id', release.id);
+    }
+  }
+}
+
+/** Benchmarks für bestimmte (oder alle offenen) Releases auslesen; Kosten werden als Scan protokolliert. */
+async function benchmarkBackfill(db: SupabaseClient, releaseIds?: string[]) {
+  const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY'), timeout: 60_000, maxRetries: 2 });
+  let releases: BenchmarkReleaseRow[];
+  if (releaseIds?.length) {
+    const { data } = await db.from('releases').select(BENCHMARK_SELECT).in('id', releaseIds.slice(0, 10)).returns<BenchmarkReleaseRow[]>();
+    releases = data ?? [];
+  } else {
+    releases = (await pendingBenchmarkReleases(db)).slice(0, 10);
+  }
+
+  const { data: run } = await db.from('scan_runs').insert({ trigger: 'manual' }).select('id').single();
+  const startedAt = Date.now();
+  const results = [];
+  let input = 0, output = 0, cost = 0;
+  for (const release of releases) {
+    if (Date.now() - startedAt > 120_000) {
+      results.push({ id: release.id, skipped: 'Zeitlimit' });
+      continue;
+    }
+    try {
+      const r = await benchmarkRelease(db, anthropic, release);
+      input += r.inputTokens; output += r.outputTokens; cost += r.costUsd;
+      results.push({ id: release.id, name: release.product_name || release.title, images: r.imagesUsed, cost_usd: Number(r.costUsd.toFixed(6)), table: r.table });
+    } catch (e) {
+      results.push({ id: release.id, name: release.product_name || release.title, error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+  if (run) {
+    await db.from('scan_runs').update({
+      status: results.some((r) => 'error' in r) ? 'partial' : 'success',
+      finished_at: new Date().toISOString(),
+      input_tokens: input, output_tokens: output, cost_usd: Number(cost.toFixed(6)),
+      error: 'Benchmarks nachträglich ausgelesen',
+    }).eq('id', run.id);
+  }
+  return { model: 'claude-haiku-5-5', releases: results.length, cost_usd: Number(cost.toFixed(6)), results };
 }
 
 // ---------------------------------------------------------------------------
@@ -481,8 +674,24 @@ Deno.serve(async (req) => {
 
   if (body.mode === 'classify-test') return json(await classifyTest(db, body));
 
-  const trigger: Trigger = ['scheduled', 'quick', 'manual'].includes(body.trigger) ? body.trigger : 'manual';
-  const task = runScan(db, trigger);
+  if (body.mode === 'benchmarks') {
+    const task = benchmarkBackfill(db, Array.isArray(body.release_ids) ? body.release_ids.map(String) : undefined);
+    if (body.wait === true) return json(await task.catch((e) => ({ error: e instanceof Error ? e.message : String(e) })));
+    EdgeRuntime.waitUntil(task.catch((e) => console.error('Benchmarks fehlgeschlagen:', e)));
+    return json({ started: true, mode: 'benchmarks' }, 202);
+  }
+
+  let trigger: Trigger = ['scheduled', 'quick', 'manual'].includes(body.trigger) ? body.trigger : 'manual';
+  const options: ScanOptions = {};
+  if (body.trigger === 'tick') {
+    const now = new Date();
+    const plan = await planTick(db, now);
+    if (!plan.scan) return json({ skipped: true, reason: plan.reason });
+    trigger = 'scheduled';
+    options.dueDevices = plan.due;
+    options.checkedAt = now;
+  }
+  const task = runScan(db, trigger, options);
   if (body.wait === true) {
     try {
       return json(await task);

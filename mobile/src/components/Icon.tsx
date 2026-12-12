@@ -1,5 +1,5 @@
 // Linien-Icons aus dem Designkonzept (24er Raster, 1,8 px Strich)
-import Svg, { Circle, Path, Rect } from 'react-native-svg';
+import Svg, { Circle, Defs, LinearGradient, Path, RadialGradient, Rect, Stop } from 'react-native-svg';
 import { colors } from '@/theme/tokens';
 
 const ICONS = {
@@ -115,6 +115,14 @@ const ICONS = {
     </>
   ),
   moon: <Path d="M19.5 14.5A8 8 0 0 1 9.5 4.5a8 8 0 1 0 10 10z" />,
+  sun: (
+    <>
+      <Circle cx="12" cy="12" r="4" />
+      <Path d="M12 2.5v2.2M12 19.3v2.2M2.5 12h2.2M19.3 12h2.2M5.3 5.3l1.6 1.6M17.1 17.1l1.6 1.6M5.3 18.7l1.6-1.6M17.1 6.9l1.6-1.6" />
+    </>
+  ),
+  minus: <Path d="M6 12h12" />,
+  plus: <Path d="M12 6v12M6 12h12" />,
 } as const;
 
 export type IconName = keyof typeof ICONS;
@@ -133,15 +141,35 @@ export function Icon({ name, size = 20, color = colors.t1, strokeWidth = 1.8 }: 
   );
 }
 
-/** App-Logo: Radar mit grünem Signal */
-export function RadarLogo({ size = 26 }: { size?: number }) {
+/** Vierzackiger Funke mit leicht nach innen gewölbten Seiten (wie im App-Icon) */
+function sparkPath(cx: number, cy: number, r: number): string {
+  const k = r * 0.13;
+  return `M${cx} ${cy - r}C${cx + k} ${cy - k} ${cx + k} ${cy - k} ${cx + r} ${cy}` +
+    `C${cx + k} ${cy + k} ${cx + k} ${cy + k} ${cx} ${cy + r}` +
+    `C${cx - k} ${cy + k} ${cx - k} ${cy + k} ${cx - r} ${cy}` +
+    `C${cx - k} ${cy - k} ${cx - k} ${cy - k} ${cx} ${cy - r}Z`;
+}
+
+const SPARK = sparkPath(67.5, 29.5, 15);
+
+/** App-Logo „Novum“: helles N, das oben rechts in einem grünen Funken endet (design/app-icon.html) */
+export function NovumLogo({ size = 26 }: { size?: number }) {
   return (
-    <Svg width={size} height={size} viewBox="0 0 64 64">
-      <Circle cx="32" cy="32" r="27" fill="none" stroke="#3a3f44" strokeWidth={4} />
-      <Circle cx="32" cy="32" r="15" fill="none" stroke="#3a3f44" strokeWidth={4} />
-      <Path d="M32 32 51 13" stroke={colors.green} strokeWidth={5} strokeLinecap="round" />
-      <Circle cx="44" cy="22" r="5" fill={colors.green} />
-      <Circle cx="32" cy="32" r="5" fill={colors.t1} />
+    <Svg width={size} height={size} viewBox="17 12.5 72 72">
+      <Defs>
+        <LinearGradient id="novumSpark" x1="0" y1="0" x2="1" y2="1">
+          <Stop offset="0" stopColor="#9af5cf" />
+          <Stop offset="0.5" stopColor={colors.green} />
+          <Stop offset="1" stopColor="#1c9d65" />
+        </LinearGradient>
+        <RadialGradient id="novumGlow" cx="67.5" cy="29.5" r="22" gradientUnits="userSpaceOnUse">
+          <Stop offset="0" stopColor={colors.green} stopOpacity={0.45} />
+          <Stop offset="1" stopColor={colors.green} stopOpacity={0} />
+        </RadialGradient>
+      </Defs>
+      <Circle cx="67.5" cy="29.5" r="22" fill="url(#novumGlow)" />
+      <Path d="M27.5 74.5V32.5L65.5 74.5V51.5" fill="none" stroke={colors.t1} strokeWidth={12} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d={SPARK} fill="url(#novumSpark)" />
     </Svg>
   );
 }

@@ -4,7 +4,7 @@ import { Pressable, RefreshControl, ScrollView, StyleSheet, useWindowDimensions,
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import Svg, { Circle, G } from 'react-native-svg';
 import { useDockSpace } from '@/components/FloatingTabBar';
-import { Icon, RadarLogo } from '@/components/Icon';
+import { Icon, NovumLogo } from '@/components/Icon';
 import { RadarStatusPill } from '@/components/RadarStatus';
 import { companyName, openRelease, ReleaseRow, releaseName } from '@/components/releases';
 import { UpdateBanner } from '@/components/UpdateViews';
@@ -43,9 +43,9 @@ export default function StartScreen() {
     >
       <View style={styles.top}>
         <View style={styles.brand}>
-          <View style={styles.logo}><RadarLogo size={26} /></View>
+          <View style={styles.logo}><NovumLogo size={28} /></View>
           <View>
-            <T size={17} weight="extrabold" ls={-0.34}>Release Radar</T>
+            <T size={17} weight="extrabold" ls={-0.34}>Novum</T>
             <T size={12.5} weight="semibold" color={colors.t3} style={{ marginTop: 1 }}>{formatLongDay(new Date())}</T>
           </View>
         </View>
@@ -65,7 +65,7 @@ export default function StartScreen() {
       ) : top ? (
         <HeroCard release={top} />
       ) : (
-        <StateCard style={{ marginTop: 16 }} tone="calm" icon="radar" title="Alles ruhig" text="Noch keine Releases erkannt. Das Radar prüft regelmäßig alle Quellen." />
+        <StateCard style={{ marginTop: 16 }} tone="calm" icon="radar" title="Alles ruhig" text="Noch keine Releases erkannt. Novum prüft regelmäßig alle Quellen." />
       )}
 
       <View style={styles.shortcuts}>

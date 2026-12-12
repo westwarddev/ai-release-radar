@@ -74,11 +74,11 @@ export async function fetchLatestRelease(): Promise<AppRelease | null> {
 
 /**
  * Lädt die APK herunter und öffnet den Android-Installationsdialog.
- * Beim ersten Mal fragt Android, ob „Release Radar“ Apps installieren darf.
+ * Beim ersten Mal fragt Android, ob „Novum“ Apps installieren darf.
  */
 export async function downloadAndInstall(release: AppRelease, onProgress: (fraction: number | null) => void): Promise<void> {
   const { File, Paths } = await import('expo-file-system');
-  const target = new File(Paths.cache, `release-radar-${release.version}.apk`);
+  const target = new File(Paths.cache, `novum-${release.version}.apk`);
   if (target.exists) target.delete();
 
   const task = File.createDownloadTask(release.apkUrl, target, {

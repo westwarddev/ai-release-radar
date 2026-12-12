@@ -1,10 +1,11 @@
 // Gemeinsamer Datenstand der App: Releases, Firmen, Quellen und letzter Scan.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { AppState } from 'react-native';
+import { useSettings } from '@/data/settings';
 import { fetchCompanies, fetchLastScan, fetchReleases, fetchSources, type Company, type Release, type ScanRun, type Source } from '@/lib/api';
+import { previousCheck } from '@/lib/schedule';
 
 const NEW_WINDOW_MS = 24 * 3_600_000;
-const STALE_SCAN_MS = 3 * 3_600_000;
 const REFRESH_ON_FOCUS_MS = 2 * 60_000;
 
 export function releaseDate(r: Release): Date {
@@ -41,6 +42,7 @@ export function RadarProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
   const loadedAt = useRef(0);
+  const { settings } = useSettings();
 
   const load = useCallback(async (manual: boolean) => {
     if (manual) setRefreshing(true);
@@ -75,13 +77,16 @@ export function RadarProvider({ children }: { children: ReactNode }) {
     const failingSources = sources.filter((s) => s.consecutive_failures > 0);
     let health: RadarHealth = 'unknown';
     if (lastScan) {
-      const age = Date.now() - new Date(lastScan.finished_at ?? lastScan.started_at).getTime();
+      // Verzögert: Eine Prüfzeit dieses Geräts liegt deutlich zurück, aber seitdem gab es keinen Scan.
+      const s = settings.schedule;
+      const expected = previousCheck(s, new Date(), Math.min(s.intervalMinutes, 60) + 20).getTime();
+      const stale = new Date(lastScan.started_at).getTime() < expected - 2 * 60_000;
       if (lastScan.status === 'error') health = 'error';
-      else if (age > STALE_SCAN_MS || failingSources.length > 0 || lastScan.status === 'partial') health = 'warning';
+      else if (stale || failingSources.length > 0 || lastScan.status === 'partial') health = 'warning';
       else health = 'ok';
     }
     return { status, releases, companies, sources, lastScan, error, refreshing, refresh: () => load(true), health, failingSources };
-  }, [status, releases, companies, sources, lastScan, error, refreshing, load]);
+  }, [status, releases, companies, sources, lastScan, error, refreshing, load, settings.schedule]);
 
   return <RadarContext.Provider value={value}>{children}</RadarContext.Provider>;
 }

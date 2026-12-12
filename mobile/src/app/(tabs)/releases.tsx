@@ -97,7 +97,7 @@ export default function ReleasesScreen() {
   if (status === 'loading') empty = <View style={{ gap: 8, marginTop: 8 }}><SkeletonCard /><SkeletonCard /><SkeletonCard /></View>;
   else if (status === 'error') empty = <StateCard tone="error" icon="wifi-off" title="Keine Verbindung" text={error ?? 'Releases konnten nicht geladen werden.'} actionLabel="Erneut versuchen" onAction={refresh} />;
   else if (filtersActive) empty = <StateCard tone="calm" icon="search" title="Keine Treffer" text="Mit diesen Filtern gibt es keine Releases." actionLabel="Zurücksetzen" onAction={resetFilters} />;
-  else empty = <StateCard tone="calm" icon="radar" title="Alles ruhig" text="Noch keine Releases erkannt. Das Radar prüft regelmäßig alle Quellen." />;
+  else empty = <StateCard tone="calm" icon="radar" title="Alles ruhig" text="Noch keine Releases erkannt. Novum prüft regelmäßig alle Quellen." />;
 
   return (
     <SectionList

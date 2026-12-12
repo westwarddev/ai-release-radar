@@ -2,37 +2,32 @@
 <html>
 <head>
 <meta charset="utf-8">
-<title>App-Icon Release Radar</title>
+<title>App-Icon Novum</title>
+<script src="novum-icons.js"></script>
 <style>
   html, body { margin: 0; width: 100vw; height: 100vh; overflow: hidden; background: transparent; }
   body { display: grid; place-items: center; }
-  body.solid { background: #0e1012; }
   svg { display: block; }
 </style>
 </head>
 <body>
 <script>
-  // Varianten: icon (vollflächig), fg (Android-Vordergrund, Schutzzone), bg (Hintergrund),
-  // mono (Android-Monochrom), splash (Startbildschirm), favicon
-  const mode = new URLSearchParams(location.search).get('mode') || 'icon';
+  // Gewähltes Icon: D · Funken-N (Varianten siehe icon-varianten.html)
+  // Modi: icon (vollflächig), fg (Android-Vordergrund, Schutzzone), bg (Hintergrund),
+  //       mono (Android-Themen-Icon), splash (Startbildschirm), favicon
+  const params = new URLSearchParams(location.search);
+  const mode = params.get('mode') || 'icon';
+  const symbol = NOVUM_SYMBOLS[params.get('symbol') || 'spark'];
   const size = Math.min(innerWidth, innerHeight);
-  const scale = { icon: 0.62, fg: 0.5, mono: 0.5, splash: 0.9, favicon: 0.86, bg: 0 }[mode];
-  if (mode === 'icon' || mode === 'bg' || mode === 'favicon') document.body.classList.add('solid');
-  if (scale) {
-    const white = mode === 'mono';
-    const ring = white ? '#ffffff' : '#3a4046';
-    const accent = white ? '#ffffff' : '#3ddc97';
-    const center = white ? '#ffffff' : '#f2f4f5';
-    const s = Math.round(size * scale);
-    document.body.innerHTML = `
-      <svg width="${s}" height="${s}" viewBox="0 0 64 64">
-        <circle cx="32" cy="32" r="27" fill="none" stroke="${ring}" stroke-width="4"/>
-        <circle cx="32" cy="32" r="15" fill="none" stroke="${ring}" stroke-width="4"/>
-        <path d="M32 32 51 13" stroke="${accent}" stroke-width="5" stroke-linecap="round"/>
-        <circle cx="44" cy="22" r="5" fill="${accent}"/>
-        <circle cx="32" cy="32" r="5" fill="${center}"/>
-      </svg>`;
-  }
+  const scale = { icon: 0.6, fg: 0.5, mono: 0.5, splash: 0.92, favicon: 0.86, bg: 0 }[mode];
+  const withBackground = mode === 'icon' || mode === 'bg' || mode === 'favicon';
+  const palette = mode === 'mono' ? NOVUM_PALETTE.mono : NOVUM_PALETTE.color;
+  const inner = scale ? `<g transform="translate(50 50) scale(${scale}) translate(-50 -50)">${symbol(palette, 1)}</g>` : '';
+  document.body.innerHTML = `
+    <svg width="${size}" height="${size}" viewBox="0 0 100 100">
+      ${withBackground ? NOVUM_BACKGROUND(0) : ''}
+      ${inner}
+    </svg>`;
 </script>
 </body>
 </html>

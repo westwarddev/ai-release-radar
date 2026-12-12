@@ -8,7 +8,7 @@
 #         APK herunterladen → GitHub Release v<Version> mit angehängter APK anlegen.
 param(
   [Parameter(Mandatory = $true)][string]$Version,
-  [string]$Notes = "Neue Version von Release Radar."
+  [string]$Notes = "Neue Version von Novum."
 )
 # „Continue“: Externe Programme (npx, gh, git) schreiben Fortschritt auf stderr – das ist kein Fehler.
 # Ob ein Schritt geklappt hat, prüfen wir jeweils über $LASTEXITCODE.
@@ -51,7 +51,7 @@ if (-not $apkUrl) { throw "Keine APK-Adresse im Build-Ergebnis gefunden." }
 # 3. APK herunterladen
 $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force $dist | Out-Null
-$apk = Join-Path $dist "release-radar-$Version.apk"
+$apk = Join-Path $dist "novum-$Version.apk"
 Invoke-WebRequest -Uri $apkUrl -OutFile $apk -UseBasicParsing -ErrorAction Stop
 Write-Host ("APK geladen: {0:N1} MB" -f ((Get-Item $apk).Length / 1MB)) -ForegroundColor Green
 
@@ -59,6 +59,6 @@ Write-Host ("APK geladen: {0:N1} MB" -f ((Get-Item $apk).Length / 1MB)) -Foregro
 git -C $root add mobile/app.json
 git -C $root commit -m "Release $tag" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" | Out-Null
 git -C $root push | Out-Null
-& $gh release create $tag $apk --repo westwarddev/ai-release-radar --title "Release Radar $Version" --notes $Notes
+& $gh release create $tag $apk --repo westwarddev/ai-release-radar --title "Novum $Version" --notes $Notes
 if ($LASTEXITCODE -ne 0) { throw "GitHub Release konnte nicht angelegt werden." }
 Write-Host "Fertig: Release $tag ist veröffentlicht. Die App findet es unter Einstellungen → App → Prüfen." -ForegroundColor Green
