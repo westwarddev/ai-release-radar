@@ -82,7 +82,10 @@ Die App liegt im Ordner `mobile/` (React Native, Expo SDK 58, TypeScript, Expo R
 - [x] Schritt 3: Firebase-Projekt `Novum` angelegt (ID `novum-b9bc3`, Spark-Tarif), Android-App `de.novum.releaseradar` registriert
 - [x] Schritt 4: Firebase-Dienstkonto-Schlüssel bei Expo hinterlegt (FCM V1)
 - [x] Eigenes Statusleisten-Symbol für Push-Nachrichten (`mobile/assets/notification-icon.png`, weißes Funken-N)
-- [ ] Version 1.2.0 mit Push bauen, veröffentlichen und Test-Nachricht aufs Handy schicken
+- [x] **Version 1.2.0** (12.12.2026), veröffentlicht: https://github.com/westwarddev/ai-release-radar/releases/tag/v1.2.0
+  - **Push-Nachrichten auf Android** (Firebase eingebunden), Einschalten unter Einstellungen → Push-Benachrichtigungen
+  - Weißes Funken-N als Symbol in der Statusleiste
+- [ ] Test-Nachricht auf dem Handy angekommen
 
 Die technischen Namen bleiben absichtlich gleich (Paket `de.novum.releaseradar`, Expo-Projekt `ai-release-radar`, GitHub-Repo `westwarddev/ai-release-radar`). Sonst würde die installierte App ihre Updates nicht mehr finden.
 
