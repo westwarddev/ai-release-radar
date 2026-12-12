@@ -1,4 +1,4 @@
-# Baut eine neue App-Version und veröffentlicht sie als GitHub Release.
+﻿# Baut eine neue App-Version und veröffentlicht sie als GitHub Release.
 # Die installierte App findet das Release über „Nach Updates suchen“ und installiert es.
 #
 # Aufruf (im Projektordner):

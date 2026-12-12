@@ -1,4 +1,4 @@
-# Meldet das GitHub-Werkzeug (gh) einmalig bei deinem GitHub-Konto an.
+﻿# Meldet das GitHub-Werkzeug (gh) einmalig bei deinem GitHub-Konto an.
 $gh = (Get-Command gh -ErrorAction SilentlyContinue).Source
 if (-not $gh) {
   $gh = Get-ChildItem "$env:LOCALAPPDATA\Microsoft\WinGet\Packages" -Recurse -Filter gh.exe -ErrorAction SilentlyContinue |
