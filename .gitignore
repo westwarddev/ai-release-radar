@@ -20,6 +20,10 @@ mobile/.claude/
 supabase/.temp/
 supabase/.branches/
 
+# Gebaute APKs (liegen als GitHub Releases vor)
+dist/
+*.apk
+
 # Node / Expo
 node_modules/
 .expo/

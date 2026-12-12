@@ -20,7 +20,9 @@
         "monochromeImage": "./assets/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
-      "permissions": ["REQUEST_INSTALL_PACKAGES"]
+      "permissions": [
+        "REQUEST_INSTALL_PACKAGES"
+      ]
     },
     "web": {
       "favicon": "./assets/favicon.png"
@@ -48,7 +50,16 @@
     "extra": {
       "supabaseUrl": "https://zcrcoonjjvboxksamham.supabase.co",
       "supabasePublishableKey": "sb_publishable_o_AKWNbXxsQG0nN1qTr7Cw_ZMMf5DTD",
-      "githubRepo": "westwarddev/ai-release-radar"
-    }
+      "githubRepo": "westwarddev/ai-release-radar",
+      "router": {
+        "asyncRoutes": {
+          "web": true
+        }
+      },
+      "eas": {
+        "projectId": "28b61205-bb7a-4557-b0dc-9c923ffdea6d"
+      }
+    },
+    "owner": "lucasx77"
   }
 }
