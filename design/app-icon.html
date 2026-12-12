@@ -14,15 +14,18 @@
 <script>
   // Gewähltes Icon: D · Funken-N (Varianten siehe icon-varianten.html)
   // Modi: icon (vollflächig), fg (Android-Vordergrund, Schutzzone), bg (Hintergrund),
-  //       mono (Android-Themen-Icon), splash (Startbildschirm), favicon
+  //       mono (Android-Themen-Icon), splash (Startbildschirm), favicon,
+  //       notif (Symbol in der Statusleiste bei Push: weiß auf transparent, füllt die Fläche)
   const params = new URLSearchParams(location.search);
   const mode = params.get('mode') || 'icon';
   const symbol = NOVUM_SYMBOLS[params.get('symbol') || 'spark'];
   const size = Math.min(innerWidth, innerHeight);
-  const scale = { icon: 0.6, fg: 0.5, mono: 0.5, splash: 0.92, favicon: 0.86, bg: 0 }[mode];
+  const scale = { icon: 0.6, fg: 0.5, mono: 0.5, splash: 0.92, favicon: 0.86, notif: 1.3, bg: 0 }[mode];
+  // Mittelpunkt des Funken-N (inkl. Strichbreite) – fürs Statusleisten-Symbol genau mittig setzen
+  const center = mode === 'notif' ? '-52 -47.5' : '-50 -50';
   const withBackground = mode === 'icon' || mode === 'bg' || mode === 'favicon';
-  const palette = mode === 'mono' ? NOVUM_PALETTE.mono : NOVUM_PALETTE.color;
-  const inner = scale ? `<g transform="translate(50 50) scale(${scale}) translate(-50 -50)">${symbol(palette, 1)}</g>` : '';
+  const palette = mode === 'mono' || mode === 'notif' ? NOVUM_PALETTE.mono : NOVUM_PALETTE.color;
+  const inner = scale ? `<g transform="translate(50 50) scale(${scale}) translate(${center})">${symbol(palette, 1)}</g>` : '';
   document.body.innerHTML = `
     <svg width="${size}" height="${size}" viewBox="0 0 100 100">
       ${withBackground ? NOVUM_BACKGROUND(0) : ''}

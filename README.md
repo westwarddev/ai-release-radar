@@ -29,6 +29,7 @@ Das Handy und der PC müssen dafür **nicht** eingeschaltet sein.
 | Supabase | Server, Datenbank, Zeitplan | kostenlos (Free Plan) |
 | Anthropic Console | KI-Bewertung und Benchmark-Auslesen mit Claude Haiku | über die monatlichen API-Credits des Claude-Ultra-Abos (200 $/Monat), Verbrauch voraussichtlich wenige Dollar pro Monat |
 | Expo | App bauen, Push-Benachrichtigungen | kostenlos |
+| Firebase (Google) | Zustellung der Push-Nachrichten auf Android (Firebase Cloud Messaging) | kostenlos (Spark-Tarif, keine Kreditkarte) |
 | GitHub | Code und App-Updates (Releases) | kostenlos |
 
 ## Fortschritt
@@ -78,7 +79,10 @@ Die App liegt im Ordner `mobile/` (React Native, Expo SDK 58, TypeScript, Expo R
   - **Prüfplan** pro Handy: wie oft (5 Min. bis täglich) und in welchem Zeitfenster geprüft wird – eigener Bildschirm mit 24-Stunden-Ring
   - **Benchmark-Tabelle** in der Detailansicht (Werte aus der Originalmeldung, ausgelesen von Claude Haiku)
   - Fehler behoben: Auf dem Startscreen war die letzte Karte unten halb von der Navigation verdeckt
-- [ ] Schritt 3: Firebase-Projekt für Android-Push (kostenlos)
+- [x] Schritt 3: Firebase-Projekt `Novum` angelegt (ID `novum-b9bc3`, Spark-Tarif), Android-App `de.novum.releaseradar` registriert
+- [x] Schritt 4: Firebase-Dienstkonto-Schlüssel bei Expo hinterlegt (FCM V1)
+- [x] Eigenes Statusleisten-Symbol für Push-Nachrichten (`mobile/assets/notification-icon.png`, weißes Funken-N)
+- [ ] Version 1.2.0 mit Push bauen, veröffentlichen und Test-Nachricht aufs Handy schicken
 
 Die technischen Namen bleiben absichtlich gleich (Paket `de.novum.releaseradar`, Expo-Projekt `ai-release-radar`, GitHub-Repo `westwarddev/ai-release-radar`). Sonst würde die installierte App ihre Updates nicht mehr finden.
 
@@ -95,6 +99,7 @@ Wichtige Dateien:
 | Datei | Inhalt |
 |---|---|
 | `mobile/app.json` | App-Name, Symbol, Backend-Adresse und öffentlicher Schlüssel |
+| `mobile/app.config.js` | bindet die Firebase-Datei `google-services.json` ein (siehe „Push auf Android“) |
 | `mobile/src/app/` | Screens (Expo Router): `(tabs)/index`, `releases`, `kategorien`, `einstellungen`, `release/[id]`, `pruefplan` |
 | `mobile/src/theme/tokens.ts` | Farben, Schatten, Schriften aus Design C |
 | `mobile/src/data/radar.tsx` | Laden der Daten aus Supabase |
@@ -113,6 +118,21 @@ powershell -ExecutionPolicy Bypass -File .\scripts\release-app.ps1 -Version 1.1.
 ```
 
 Der öffentliche Supabase-Schlüssel in `app.json` ist bewusst in der App: Er erlaubt nur das Lesen der freigegebenen Tabellen und die Anmeldung des eigenen Geräts. Der Anthropic-Schlüssel und der Server-Schlüssel liegen ausschließlich in Supabase.
+
+#### Push auf Android (Firebase)
+
+Android stellt Push-Nachrichten immer über Googles **Firebase Cloud Messaging** zu – auch wenn sie, wie bei Novum, über den Expo Push Service verschickt werden. Dafür gibt es zwei Dinge:
+
+| Was | Wo es liegt | Wofür |
+|---|---|---|
+| `google-services.json` (Firebase → Projekteinstellungen → Android-App) | lokal in `mobile/` (nicht im Git) und als geheime Datei-Variable `GOOGLE_SERVICES_JSON` bei Expo (Umgebung `preview`) | wird beim Bauen fest in die App eingebaut – deshalb braucht eine Änderung daran einen neuen Build |
+| Dienstkonto-Schlüssel (Firebase → Projekteinstellungen → Dienstkonten → „Neuen privaten Schlüssel generieren“) | nur bei Expo: expo.dev → Projekt → Credentials → Android → `de.novum.releaseradar` → FCM V1 service account key | damit darf Expo im Namen des Firebase-Projekts Nachrichten zustellen; kein Build nötig, die Datei wurde danach gelöscht |
+
+Die Expo-Variable neu setzen (z. B. nach einem neuen Firebase-Projekt), im Ordner `mobile/`:
+
+```powershell
+npx.cmd eas-cli env:set --name GOOGLE_SERVICES_JSON --type file --value ./google-services.json --visibility secret --environment preview --non-interactive
+```
 
 ### Phase 4 – Testen und Fertigstellen
 
@@ -265,8 +285,9 @@ Schreiben dürfen ausschließlich die Server-Funktionen. Die Funktion `register_
 - Die App bekommt nur Leserechte auf das, was sie anzeigt (Row Level Security). Geräte kann sie nur anmelden, nicht lesen.
 - Artikeltexte gelten für Claude als reines Datenmaterial; eingeschmuggelte Anweisungen werden ignoriert (getestet).
 - Passwörter und Schlüssel werden nicht in den Chat kopiert.
+- Der Firebase-Dienstkonto-Schlüssel liegt nur bei Expo. `google-services.json` und `*service-account*.json` stehen in `.gitignore`.
 
 ## Hinweise
 
 - **Pausieren im Free Plan:** Supabase pausiert kostenlose Projekte nach einer Woche ohne Aktivität. Der Takt ruft das Projekt alle 5 Minuten auf; ob das als Aktivität zählt, wird in Phase 4 überprüft.
-- **Push auf Android** braucht noch ein kostenloses Firebase-Projekt (Phase 3, Schritt 3). Bis dahin zeigt die App neue Releases beim Öffnen an.
+- **Push auf Android** funktioniert ab Version 1.2.0 (mit Firebase). Ältere Versionen zeigen neue Releases nur beim Öffnen an.
