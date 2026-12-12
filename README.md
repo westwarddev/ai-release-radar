@@ -71,7 +71,8 @@ Die App liegt im Ordner `mobile/` (React Native, Expo SDK 58, TypeScript, Expo R
 - [x] Code auf GitHub: https://github.com/westwarddev/ai-release-radar (öffentlich – ohne Geheimnisse)
 - [x] In-App-Updates über GitHub Releases (Einstellungen → App → „Prüfen“, Hinweis auf dem Startscreen)
 - [x] Schritt 1: „Expo Go“ auf dem Handy installieren und App per QR-Code testen
-- [ ] Schritt 2: Expo-Konto anlegen (kostenlos)
+- [x] Schritt 2: Expo-Konto angelegt (Projekt `@lucasx77/ai-release-radar`)
+- [x] APK 1.0.0 gebaut und veröffentlicht: https://github.com/westwarddev/ai-release-radar/releases/tag/v1.0.0
 - [ ] Schritt 3: Firebase-Projekt für Android-Push (kostenlos)
 - [ ] Schritt 4: App als APK bauen und installieren
 
