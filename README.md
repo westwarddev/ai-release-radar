@@ -73,7 +73,7 @@ Die App liegt im Ordner `mobile/` (React Native, Expo SDK 58, TypeScript, Expo R
 - [x] Schritt 1: „Expo Go“ auf dem Handy installieren und App per QR-Code testen
 - [x] Schritt 2: Expo-Konto angelegt (Projekt `@lucasx77/ai-release-radar`)
 - [x] APK 1.0.0 gebaut und veröffentlicht: https://github.com/westwarddev/ai-release-radar/releases/tag/v1.0.0
-- [x] **Version 1.1.0** (12.12.2026):
+- [x] **Version 1.1.0** (12.12.2026), veröffentlicht: https://github.com/westwarddev/ai-release-radar/releases/tag/v1.1.0
   - Neuer Name **Novum** und neues App-Symbol „Funken-N“ (`design/app-icon.html`, Varianten in `design/icon-varianten.png`)
   - **Prüfplan** pro Handy: wie oft (5 Min. bis täglich) und in welchem Zeitfenster geprüft wird – eigener Bildschirm mit 24-Stunden-Ring
   - **Benchmark-Tabelle** in der Detailansicht (Werte aus der Originalmeldung, ausgelesen von Claude Haiku)
