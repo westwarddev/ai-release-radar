@@ -123,6 +123,12 @@ const ICONS = {
   ),
   minus: <Path d="M6 12h12" />,
   plus: <Path d="M12 6v12M6 12h12" />,
+  info: (
+    <>
+      <Circle cx="12" cy="12" r="8.5" />
+      <Path d="M12 11v5.2M12 7.9v.1" />
+    </>
+  ),
 } as const;
 
 export type IconName = keyof typeof ICONS;

@@ -2,7 +2,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { benchmarkMaterial, cleanTable, isPriceRow, resolveImageUrl, sniffImageType, valueInSource } from '../supabase/functions/scan/benchmarks.ts';
+import {
+  applyExplanations, benchmarkMaterial, cleanAbout, cleanTable, isPriceRow, needsExplanations, resolveImageUrl, sniffImageType,
+  valueInSource, type BenchmarkTable,
+} from '../supabase/functions/scan/benchmarks.ts';
 
 const html = readFileSync(new URL('./fixtures/sample-benchmarks.html', import.meta.url), 'utf8');
 const PAGE = 'https://lab.example.test/index/introducing-testmodell-3';
@@ -92,4 +95,53 @@ test('Preise sind keine Benchmarks', () => {
     ],
   }, { text: '', hasImages: true }, 'https://example.com');
   assert.deepEqual(table.rows.map((r) => r.name), ['Latenz']);
+});
+
+const TABLE: BenchmarkTable = {
+  models: ['Testmodell 3', 'Testmodell 2'],
+  rows: [
+    { name: 'SWE-bench Verified', group: 'Programmieren', values: ['71.7%', '64.0%'], lower_is_better: false },
+    { name: 'Interner Test X', group: 'Agenten', values: ['55%', '40%'], lower_is_better: false },
+    { name: 'WER', group: 'Spracherkennung', values: ['3.1%', '4.0%'], lower_is_better: true },
+  ],
+  source_url: 'https://lab.example.test/x',
+};
+
+test('Erklärungen: werden der richtigen Zeile zugeordnet, Werte bleiben unverändert', () => {
+  const out = applyExplanations(TABLE, {
+    items: [
+      { index: 2, about: 'Misst, wie viele Wörter bei der Spracherkennung falsch erkannt werden.' },
+      { index: 0, about: '„Misst, wie gut das Modell echte Programmierfehler behebt.“' },
+      { index: 1, about: '' },
+      { index: 0, about: 'zweiter Eintrag für dieselbe Zeile wird ignoriert' },
+      { index: 7, about: 'gibt es nicht' },
+    ],
+  });
+  assert.equal(out.rows[0].about, 'Misst, wie gut das Modell echte Programmierfehler behebt.');
+  assert.equal(out.rows[1].about, '', 'unbekannter Test bleibt ohne Erklärung');
+  assert.equal(out.rows[2].about, 'Misst, wie viele Wörter bei der Spracherkennung falsch erkannt werden.');
+  assert.deepEqual(out.rows.map((r) => r.values), TABLE.rows.map((r) => r.values));
+  assert.deepEqual(out.models, TABLE.models);
+});
+
+test('Erklärungen: kaputte Antwort ergibt leere Erklärungen statt eines Fehlers', () => {
+  for (const raw of [null, {}, { items: 'x' }, { items: [{ index: '0', about: 5 }] }]) {
+    assert.deepEqual(applyExplanations(TABLE, raw).rows.map((r) => r.about), ['', '', '']);
+  }
+});
+
+test('Erklärungen: zu lange Sätze werden am Wortende gekürzt', () => {
+  const long = 'Misst ' + 'sehr '.repeat(80) + 'viel.';
+  const cleaned = cleanAbout(long);
+  assert.ok(cleaned.length <= 240);
+  assert.ok(cleaned.endsWith('…'));
+  assert.ok(!cleaned.includes('  '));
+  assert.equal(cleanAbout('  Misst   Wissen.  '), 'Misst Wissen.');
+});
+
+test('Erklärungen: nur Tabellen ohne Erklärungs-Versuch werden nachgetragen', () => {
+  assert.equal(needsExplanations(TABLE), true);
+  assert.equal(needsExplanations(applyExplanations(TABLE, { items: [] })), false, 'leere Erklärung gilt als versucht');
+  assert.equal(needsExplanations({ models: [], rows: [], source_url: '' }), false);
+  assert.equal(needsExplanations(null), false);
 });

@@ -20,7 +20,7 @@ Android-App, die die wichtigsten KI-Unternehmen überwacht und über bedeutende 
 
 ## Beobachtete Unternehmen
 
-OpenAI, Anthropic, Google DeepMind, Meta AI, Midjourney, Runway, Black Forest Labs – weitere nur nach Abstimmung.
+OpenAI, Anthropic, Google DeepMind, Meta AI, Midjourney, Runway, Black Forest Labs, Mistral AI, xAI (SpaceXSI), DeepSeek, Qwen (Alibaba), ElevenLabs (seit 1.2.1) – weitere nur nach Abstimmung.
 
 Relevant: neue LLMs, Bild-, Video-, Audio-/Sprachmodelle, bedeutende Modell-Updates, wichtige neue KI-Produkte/Plattformen.
 Nicht relevant: Kleinstveröffentlichungen, gewöhnliche Blogposts, unbestätigte Gerüchte.

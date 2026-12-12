@@ -16,10 +16,13 @@
 
 import { createClient, type SupabaseClient } from 'npm:@supabase/supabase-js@2.120.0';
 import Anthropic from 'npm:@anthropic-ai/sdk@1.20.0';
-import { extractLinks, isTooOld, parseArticle, parseFeed, passesPrefilter, urlKey, type ArticleInfo, type FeedItem } from './feeds.ts';
+import { chooseCandidateText, extractLinks, isTooOld, parseArticle, parseFeed, passesPrefilter, urlKey, type ArticleInfo, type FeedItem } from './feeds.ts';
 import { classify, type Candidate, type KnownRelease } from './classify.ts';
 import { sendDuePushes, type PushDevice, type PushResult } from './push.ts';
-import { benchmarkMaterial, downloadImages, extractBenchmarks, type BenchmarkMaterial, type ExtractResult } from './benchmarks.ts';
+import {
+  benchmarkMaterial, downloadImages, explainBenchmarks, extractBenchmarks, needsExplanations,
+  type BenchmarkMaterial, type BenchmarkTable, type ExtractResult,
+} from './benchmarks.ts';
 import { isDue } from './schedule.ts';
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void };
@@ -277,7 +280,7 @@ async function prepareCandidate(
     article = null; // z. B. Bot-Schutz – dann reichen Titel und Feed-Auszug
   }
 
-  const title = (article?.title || item.title).trim();
+  const { title, text } = chooseCandidateText(article, item.title, item.snippet);
   const publishedAt = item.published_at ?? article?.publishedAt ?? null;
   const candidate: Candidate = {
     companyName: companyNames.get(item.company_id) ?? item.company_id,
@@ -285,7 +288,7 @@ async function prepareCandidate(
     url: item.url,
     title,
     publishedAt,
-    text: [article?.description, article?.text || item.snippet].filter(Boolean).join('\n\n').slice(0, 4000),
+    text,
   };
   return { candidate, title, publishedAt };
 }
@@ -525,6 +528,10 @@ async function pendingBenchmarkReleases(db: SupabaseClient): Promise<BenchmarkRe
     (Date.parse(r.benchmarks_checked_at) < hourAgo && Date.parse(r.detected_at) > threeDaysAgo));
 }
 
+function sourceTextOf(materials: BenchmarkMaterial[]): string {
+  return materials.map((m) => `${m.tables.join('\n')}\n${m.text}`).join('\n\n');
+}
+
 async function benchmarkRelease(db: SupabaseClient, anthropic: Anthropic, release: BenchmarkReleaseRow): Promise<ExtractResult> {
   // Originalquelle plus weitere offizielle Meldungen zum selben Release
   const { data: items } = await db
@@ -556,6 +563,22 @@ async function benchmarkRelease(db: SupabaseClient, anthropic: Anthropic, releas
     // Ein Bild, das die API nicht annimmt, soll das Auslesen der Tabellen nicht verhindern.
     if (images.length === 0 || !(e instanceof Anthropic.BadRequestError)) throw e;
     result = await extractBenchmarks(anthropic, name, company, materials, []);
+  }
+
+  // Erklärungen zum Antippen in der App – schlägt das fehl, bleibt die Tabelle trotzdem.
+  if (result.table.rows.length > 0) {
+    try {
+      const explained = await explainBenchmarks(anthropic, result.table, name, company, sourceTextOf(materials));
+      result = {
+        ...result,
+        table: explained.table,
+        inputTokens: result.inputTokens + explained.inputTokens,
+        outputTokens: result.outputTokens + explained.outputTokens,
+        costUsd: result.costUsd + explained.costUsd,
+      };
+    } catch (e) {
+      console.error('Benchmark-Erklärungen fehlgeschlagen:', e);
+    }
   }
 
   await db.from('releases')
@@ -621,6 +644,52 @@ async function benchmarkBackfill(db: SupabaseClient, releaseIds?: string[]) {
   return { model: 'claude-haiku-5-5', releases: results.length, cost_usd: Number(cost.toFixed(6)), results };
 }
 
+/** Erklärungen für vorhandene Tabellen nachtragen (Werte bleiben unverändert). */
+async function explainBackfill(db: SupabaseClient, releaseIds?: string[]) {
+  const anthropic = new Anthropic({ apiKey: Deno.env.get('ANTHROPIC_API_KEY'), timeout: 60_000, maxRetries: 2 });
+  let query = db.from('releases').select(BENCHMARK_SELECT).not('benchmarks', 'is', null).order('detected_at', { ascending: false }).limit(40);
+  if (releaseIds?.length) query = query.in('id', releaseIds.slice(0, 20));
+  const { data } = await query.returns<BenchmarkReleaseRow[]>();
+  const releases = (data ?? []).filter((r) => releaseIds?.length ? (r.benchmarks as BenchmarkTable)?.rows?.length : needsExplanations(r.benchmarks));
+
+  const { data: run } = await db.from('scan_runs').insert({ trigger: 'manual' }).select('id').single();
+  const startedAt = Date.now();
+  const results = [];
+  let input = 0, output = 0, cost = 0;
+  for (const release of releases) {
+    const name = release.product_name || release.title;
+    if (Date.now() - startedAt > 120_000) {
+      results.push({ id: release.id, name, skipped: 'Zeitlimit' });
+      continue;
+    }
+    try {
+      const table = release.benchmarks as BenchmarkTable;
+      let sourceText = '';
+      try {
+        const { text, finalUrl } = await fetchText(table.source_url || release.source_url, 12_000);
+        sourceText = sourceTextOf([benchmarkMaterial(text, finalUrl)]);
+      } catch {
+        // Quelle nicht erreichbar – Haiku erklärt dann nur bekannte Tests
+      }
+      const r = await explainBenchmarks(anthropic, table, name, release.companies?.name ?? '', sourceText);
+      await db.from('releases').update({ benchmarks: r.table }).eq('id', release.id);
+      input += r.inputTokens; output += r.outputTokens; cost += r.costUsd;
+      results.push({ id: release.id, name, explained: r.table.rows.map((row) => ({ name: row.name, about: row.about })) });
+    } catch (e) {
+      results.push({ id: release.id, name, error: e instanceof Error ? e.message : String(e) });
+    }
+  }
+  if (run) {
+    await db.from('scan_runs').update({
+      status: results.some((r) => 'error' in r) ? 'partial' : 'success',
+      finished_at: new Date().toISOString(),
+      input_tokens: input, output_tokens: output, cost_usd: Number(cost.toFixed(6)),
+      error: 'Benchmark-Erklärungen nachgetragen',
+    }).eq('id', run.id);
+  }
+  return { model: 'claude-haiku-5-5', releases: results.length, cost_usd: Number(cost.toFixed(6)), results };
+}
+
 // ---------------------------------------------------------------------------
 // Testmodus – speichert nichts:
 //   items:    Beispielmeldungen bewerten lassen
@@ -679,6 +748,13 @@ Deno.serve(async (req) => {
     if (body.wait === true) return json(await task.catch((e) => ({ error: e instanceof Error ? e.message : String(e) })));
     EdgeRuntime.waitUntil(task.catch((e) => console.error('Benchmarks fehlgeschlagen:', e)));
     return json({ started: true, mode: 'benchmarks' }, 202);
+  }
+
+  if (body.mode === 'explain') {
+    const task = explainBackfill(db, Array.isArray(body.release_ids) ? body.release_ids.map(String) : undefined);
+    if (body.wait === true) return json(await task.catch((e) => ({ error: e instanceof Error ? e.message : String(e) })));
+    EdgeRuntime.waitUntil(task.catch((e) => console.error('Erklärungen fehlgeschlagen:', e)));
+    return json({ started: true, mode: 'explain' }, 202);
   }
 
   let trigger: Trigger = ['scheduled', 'quick', 'manual'].includes(body.trigger) ? body.trigger : 'manual';

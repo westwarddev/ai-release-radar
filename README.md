@@ -86,6 +86,10 @@ Die App liegt im Ordner `mobile/` (React Native, Expo SDK 58, TypeScript, Expo R
   - **Push-Nachrichten auf Android** (Firebase eingebunden), Einschalten unter Einstellungen → Push-Benachrichtigungen
   - Weißes Funken-N als Symbol in der Statusleiste
 - [x] Test-Nachricht auf dem Handy angekommen (12.12.2026) – Push läuft
+- [x] **Version 1.2.1** (12.12.2026)
+  - **5 weitere Firmen:** Mistral AI, xAI (heißt jetzt SpaceX Super Intelligence), DeepSeek, Qwen (Alibaba), ElevenLabs – siehe „Quellen“
+  - **Benchmarks verständlich:** Antippen eines Tests öffnet eine Karte mit einem Satz, was der Test misst, und allen Werten als Balken (blättern, nach unten wegziehen)
+  - Scanner liest jetzt auch Datumsangaben wie „2026/11/13“, Artikel-Links mit `?id=` und nimmt bei rein chinesischen Artikelseiten den englischen Feed-Text
 
 Die technischen Namen bleiben absichtlich gleich (Paket `de.novum.releaseradar`, Expo-Projekt `ai-release-radar`, GitHub-Repo `westwarddev/ai-release-radar`). Sonst würde die installierte App ihre Updates nicht mehr finden.
 
@@ -168,6 +172,10 @@ Für jedes neue Release liest Claude Haiku die Benchmark-Ergebnisse aus der Orig
 - Gibt eine Meldung keine Benchmarks her, zeigt die App wie bisher die Zusammenfassung.
 - Höchstens 2 Releases pro Scan. Klappt das Auslesen nicht, versucht es das Backend bis zu 3 Tage lang stündlich erneut.
 
+**Erklärungen (seit 1.2.1):** Direkt nach dem Auslesen schreibt Claude Haiku zu jedem Test einen Satz für Laien, was er misst (Feld `about` je Zeile). Haiku erklärt nur Tests, die es sicher kennt oder die die Quelle beschreibt – sonst bleibt das Feld leer und die App sagt das offen. Die Erklärung enthält nie Ergebnisse. Kosten: etwa 0,001 $ pro Tabelle. Für ältere Tabellen nachtragen: `{"mode":"explain","wait":true}` (optional mit `release_ids`).
+
+In der App öffnet ein Tipp auf einen Test die Erklärungs-Karte: Erklärung, alle Werte als Balken (länger = besser, auch bei „kleiner ist besser“), bester Wert grün.
+
 ## Der Scanner im Detail
 
 Die Edge Function `supabase/functions/scan` erledigt bei jedem Lauf diese Dinge:
@@ -214,9 +222,16 @@ Die Edge Function `supabase/functions/scan` erledigt bei jedem Lauf diese Dinge:
 | Meta AI | about.fb.com/news | RSS + Stichwortfilter | nein |
 | Runway | runway.com/news | News-Seite | ja |
 | Black Forest Labs | bfl.ai/blog | News-Seite | ja |
+| Mistral AI | mistral.ai/news/rss | RSS | ja |
+| SpaceXSI (xAI) | spacexsi.com/news | News-Seite | ja |
+| DeepSeek | api-docs.deepseek.com/news (Seitenleiste mit allen Meldungen) | News-Seite | ja |
+| Qwen (Alibaba) | qwen.ai/research/rss | RSS | ja |
+| ElevenLabs | elevenlabs.io/blog/rss.xml | RSS + Stichwortfilter | nein |
 | Midjourney | – | – | – |
 
 Die Spalte „Schnellcheck“ wird seit 1.1 nicht mehr genutzt: Jeder Scan liest alle Quellen.
+
+**Seit 1.2.1:** xAI heißt inzwischen „SpaceX Super Intelligence“ – x.ai leitet auf spacexsi.com um (x.ai/news selbst blockiert automatische Abrufe). Der alte Qwen-Blog auf github.io wird nicht mehr gepflegt; Qwen-Artikelseiten werden erst im Browser aufgebaut und sind serverseitig chinesisch, daher bewertet Haiku dort Titel und Text aus dem englischen Feed. Der ElevenLabs-Blog enthält viele Kundengeschichten und Ratgeber – der Stichwortfilter und Haiku sortieren sie aus (beim ersten Scan: 33 Artikel, 0 Releases, Kosten unter 1 Cent).
 
 **Midjourney:** Die Website blockiert automatische Abrufe (Bot-Schutz), und die Update-Seite ist nur für Mitglieder sichtbar. Eine öffentliche offizielle Quelle gibt es derzeit nicht.
 
@@ -235,6 +250,8 @@ Testet ohne Internet mit Beispieldaten aus `tests/fixtures/`:
 - die Lese-, Datums-, Filter- und Duplikat-Logik des Scanners
 - den Prüfplan (Prüfzeiten, Fenster über Mitternacht, Zeitzonen, App und Backend rechnen gleich)
 - das Benchmark-Auslesen (Tabellen, Diagramm-Bilder, Werte-Prüfung gegen die Quelle, Preise entfernen)
+- die Benchmark-Erklärungen (Zuordnung, Kürzen, kaputte Antworten) und die Balken-Berechnung der App (länger = besser)
+- die Quellen der neuen Firmen (Qwen-Links mit `?id=`, DeepSeek-Datum, chinesische Artikelseiten)
 
 Die KI-Bewertung lässt sich ohne Speichern prüfen: Die Funktion `scan` nimmt im Modus `classify-test` Beispielmeldungen (`tests/classify-samples.json`) oder IDs bereits gefundener Artikel entgegen und gibt nur Claudes Urteil zurück. Mit `{"mode": "benchmarks", "release_ids": [...]}` liest sie die Benchmarks einzelner Releases neu aus (Aufruf mit dem Server-Schlüssel).
 

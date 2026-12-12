@@ -1,9 +1,12 @@
 // Benchmark-Tabelle der Detailansicht: Werte aus der Originalmeldung, neues Modell hervorgehoben.
+// Antippen eines Tests öffnet die Erklärungs-Karte (BenchmarkSheet).
 import { LinearGradient } from 'expo-linear-gradient';
 import { useEffect, useMemo, useState } from 'react';
-import { Animated, Easing, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
-import type { BenchmarkRow, BenchmarkTable as Table } from '@/lib/api';
+import { Animated, Easing, Pressable, ScrollView, StyleSheet, View, type LayoutChangeEvent } from 'react-native';
+import type { BenchmarkTable as Table } from '@/lib/api';
+import { bestIndex, hasAbout } from '@/lib/benchmarks';
 import { colors } from '@/theme/tokens';
+import { BenchmarkSheet } from './BenchmarkSheet';
 import { Icon } from './Icon';
 import { Surface, T } from './ui';
 
@@ -12,23 +15,8 @@ const MIN_COL_W = 80;
 const HEAD_H = 46;
 const ROW_H = 54; // Mindesthöhe; längere Namen machen die Zeile höher
 
-/** Erste Zahl eines Werts („71.7%“ → 71.7, „1,234“ → 1234) */
-export function numericValue(value: string): number | null {
-  const m = value.replace(/(\d),(\d{3})\b/g, '$1$2').match(/-?\d+(?:[.,]\d+)?/);
-  return m ? Number(m[0].replace(',', '.')) : null;
-}
-
-/** Index des besten Werts einer Zeile – nur wenn mindestens zwei Werte vergleichbar sind und es keinen Gleichstand gibt. */
-export function bestIndex(row: BenchmarkRow): number | null {
-  const nums = row.values.map(numericValue);
-  const present = nums.filter((n): n is number => n !== null);
-  if (present.length < 2) return null;
-  const best = row.lower_is_better ? Math.min(...present) : Math.max(...present);
-  const hits = nums.filter((n) => n === best).length;
-  return hits === 1 ? nums.indexOf(best) : null;
-}
-
 export function BenchmarkCard({ table }: { table: Table }) {
+  const [openRow, setOpenRow] = useState<number | null>(null);
   const [width, setWidth] = useState(0);
   // Höhe jeder Zeile richtet sich nach der Namensspalte, die Werte-Spalten übernehmen sie
   const [heights, setHeights] = useState<number[]>([]);
@@ -57,6 +45,7 @@ export function BenchmarkCard({ table }: { table: Table }) {
   const scrolls = width > 0 && NAME_W + n * colW > width + 1;
   const best = rows.map(bestIndex);
   const hasLowerBetter = rows.some((r) => r.lower_is_better);
+  const anyAbout = rows.some(hasAbout);
   const tableH = HEAD_H + rows.reduce((sum, _, i) => sum + rowH(i), 0);
   const rowStyle = (i: number) => ({
     opacity: appear[i],
@@ -70,6 +59,7 @@ export function BenchmarkCard({ table }: { table: Table }) {
           <T size={14} weight="extrabold" ls={-0.14}>Benchmarks</T>
           <T size={12} color={colors.t3} style={{ marginTop: 1 }}>
             {rows.length} {rows.length === 1 ? 'Test' : 'Tests'} aus der Originalmeldung
+            {anyAbout ? ' · antippen für Erklärung' : ''}
           </T>
         </View>
         {scrolls ? (
@@ -85,15 +75,21 @@ export function BenchmarkCard({ table }: { table: Table }) {
         <View style={{ width: NAME_W }}>
           <View style={{ height: HEAD_H }} />
           {rows.map((r, i) => (
-            <Animated.View
-              key={r.name + i}
-              onLayout={(e) => measure(i, e.nativeEvent.layout.height)}
-              style={[styles.nameCell, i > 0 && styles.divider, rowStyle(i)]}
-            >
-              <T size={12.5} lh={16} weight="bold" numberOfLines={3}>{r.name}</T>
-              <T size={11} lh={14} color={colors.t3} numberOfLines={2} style={{ marginTop: 2 }}>
-                {r.group}{r.lower_is_better ? ' · ↓ besser' : ''}
-              </T>
+            <Animated.View key={r.name + i} onLayout={(e) => measure(i, e.nativeEvent.layout.height)} style={rowStyle(i)}>
+              <Pressable
+                onPress={() => setOpenRow(i)}
+                accessibilityRole="button"
+                accessibilityLabel={`${r.name}: Erklärung und Werte`}
+                style={({ pressed }) => [styles.nameCell, i > 0 && styles.divider, pressed && styles.pressed]}
+              >
+                <T size={12.5} lh={16} weight="bold" numberOfLines={3}>{r.name}</T>
+                <View style={styles.groupLine}>
+                  {hasAbout(r) ? <Icon name="info" size={12} color={colors.green} strokeWidth={2} /> : null}
+                  <T size={11} lh={14} color={colors.t3} numberOfLines={2} style={{ flexShrink: 1 }}>
+                    {r.group}{r.lower_is_better ? ' · ↓ besser' : ''}
+                  </T>
+                </View>
+              </Pressable>
             </Animated.View>
           ))}
         </View>
@@ -123,7 +119,12 @@ export function BenchmarkCard({ table }: { table: Table }) {
               ))}
             </View>
             {rows.map((r, i) => (
-              <Animated.View key={r.name + i} style={[styles.row, { height: rowH(i) }, i > 0 && styles.divider, rowStyle(i)]}>
+              <Animated.View key={r.name + i} style={[{ height: rowH(i) }, i > 0 && styles.divider, rowStyle(i)]}>
+                <Pressable
+                  onPress={() => setOpenRow(i)}
+                  accessibilityLabel={`${r.name}: Werte`}
+                  style={({ pressed }) => [styles.row, { flex: 1 }, pressed && styles.pressed]}
+                >
                 {r.values.map((v, c) => {
                   const isBest = best[i] === c;
                   return (
@@ -140,6 +141,7 @@ export function BenchmarkCard({ table }: { table: Table }) {
                     </View>
                   );
                 })}
+                </Pressable>
               </Animated.View>
             ))}
           </View>
@@ -170,6 +172,8 @@ export function BenchmarkCard({ table }: { table: Table }) {
           Ausgelesen von Claude Haiku – nur Zahlen, die in der Originalmeldung stehen.
         </T>
       </View>
+
+      <BenchmarkSheet table={table} index={openRow} onClose={() => setOpenRow(null)} onIndex={setOpenRow} />
     </Surface>
   );
 }
@@ -181,6 +185,8 @@ const styles = StyleSheet.create({
   table: { flexDirection: 'row' },
   nameCell: { minHeight: ROW_H, justifyContent: 'center', paddingRight: 10, paddingVertical: 9 },
   divider: { borderTopWidth: 1, borderTopColor: 'rgba(255, 255, 255, 0.045)' },
+  pressed: { opacity: 0.55 },
+  groupLine: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 2 },
   row: { flexDirection: 'row' },
   headCell: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 6 },
   valueCell: { justifyContent: 'center', alignItems: 'center', paddingHorizontal: 6 },

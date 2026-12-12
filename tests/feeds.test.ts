@@ -4,7 +4,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import {
-  extractLinks, findDateInText, htmlToText, isTooOld, parseArticle, parseFeed, passesPrefilter, urlKey,
+  chooseCandidateText, cleanTitle, extractLinks, findDateInText, htmlToText, isMostlyCjk, isTooOld, parseArticle, parseFeed,
+  passesPrefilter, urlKey,
 } from '../supabase/functions/scan/feeds.ts';
 
 const NOW = Date.parse('2026-12-11T22:00:00Z');
@@ -82,4 +83,58 @@ test('Datum im Fließtext erkennen, Zukunft und Unsinn ablehnen', () => {
 test('HTML zu Text: Entities und doppelt kodiertes HTML', () => {
   assert.equal(htmlToText('&lt;p&gt;Hello &amp;amp; welcome&lt;/p&gt;'), 'Hello & welcome');
   assert.equal(htmlToText('<![CDATA[Caf&#233; &#x2013; ok]]>'), 'Café – ok');
+});
+
+test('Artikel-Links mit ?id= bleiben unterscheidbar (Qwen), Tracking-Parameter nicht', () => {
+  const xml = `<rss><channel>
+    <item><title>Qwen4-Max</title><link>https://qwen.ai/blog?id=qwen4-max&amp;utm_source=rss</link><pubDate>Mon, 16 Nov 2026 02:00:00 GMT</pubDate></item>
+    <item><title>Qwen-SVG</title><link>https://qwen.ai/blog?id=qwen-svg</link><pubDate>Wed, 09 Dec 2026 16:00:00 GMT</pubDate></item>
+  </channel></rss>`;
+  const items = parseFeed(xml, 'https://qwen.ai/research/rss', NOW);
+  assert.deepEqual(items.map((i) => i.url), ['https://qwen.ai/blog?id=qwen4-max', 'https://qwen.ai/blog?id=qwen-svg']);
+  assert.notEqual(urlKey(items[0].url), urlKey(items[1].url));
+  assert.equal(urlKey('https://qwen.ai/blog?utm_source=x&id=qwen4-max'), urlKey('https://www.qwen.ai/blog/?id=qwen4-max'));
+});
+
+test('Datum im Format 2026/11/13 (DeepSeek) wird erkannt', () => {
+  assert.equal(findDateInText('DeepSeek Full-Suite App API Release 2026/11/13', NOW), '2026-11-13T00:00:00.000Z');
+  const html = '<a href="/news/news261113/">DeepSeek Full-Suite App API Release 2026/11/13</a><a href="/zh-cn/news/news261113/">中文</a>';
+  const items = extractLinks(html, 'https://api-docs.deepseek.com/news/news1226/', /^https:\/\/api-docs\.deepseek\.com\/news\/news\d+$/, NOW);
+  assert.equal(items.length, 1);
+  assert.equal(items[0].publishedAt, '2026-11-13T00:00:00.000Z');
+});
+
+test('Seitennamen am Titel werden entfernt, echte Titel bleiben', () => {
+  assert.equal(cleanTitle('The full DeepSeek App experience, now via API | DeepSeek API Docs'), 'The full DeepSeek App experience, now via API');
+  assert.equal(cleanTitle('Gemini 4 | Google DeepMind Blog'), 'Gemini 4');
+  assert.equal(cleanTitle('Grok 4.7 | Faster and smarter'), 'Grok 4.7 | Faster and smarter');
+  assert.equal(cleanTitle('Introducing Grok 4.7'), 'Introducing Grok 4.7');
+});
+
+test('Chinesische Artikelseite, englischer Feed: der Feed-Text wird bewertet', () => {
+  assert.equal(isMostlyCjk('Qwen4-Max：新同事，已就位'), true);
+  assert.equal(isMostlyCjk('Qwen4-Max: Your New Teammate Has Arrived'), false);
+  const article = { title: 'Qwen4-Max：新同事，已就位', description: '我们正式发布Qwen4-Max——与你并肩工作的AI新同事。', publishedAt: null, text: 'Qwen4-Max：新同事，已就位' };
+  const r = chooseCandidateText(article, 'Qwen4-Max: Your New Teammate Has Arrived', 'Today, we are introducing Qwen4-Max, your new AI teammate.');
+  assert.equal(r.title, 'Qwen4-Max: Your New Teammate Has Arrived');
+  assert.equal(r.text, 'Today, we are introducing Qwen4-Max, your new AI teammate.');
+});
+
+test('Normale Artikelseite: Titel, Beschreibung und Text der Seite haben Vorrang', () => {
+  const body = 'Grok 4.7 is our most capable model. '.repeat(12);
+  const article = { title: 'Introducing Grok 4.7', description: 'Our newest model.', publishedAt: null, text: body };
+  const r = chooseCandidateText(article, 'Read post : Introducing Grok 4.7', null);
+  assert.equal(r.title, 'Introducing Grok 4.7');
+  assert.equal(r.text, `Our newest model.\n\n${body}`);
+  // Seite ohne nennenswerten Text (wird erst im Browser aufgebaut) → Auszug aus dem Feed
+  const empty = chooseCandidateText({ title: 'X', description: null, publishedAt: null, text: 'X' }, 'X', 'Feed-Auszug');
+  assert.equal(empty.text, 'Feed-Auszug');
+  // Bot-Schutz: keine Artikelseite
+  assert.deepEqual(chooseCandidateText(null, 'Titel aus dem Feed', 'Auszug'), { title: 'Titel aus dem Feed', text: 'Auszug' });
+});
+
+test('Stichwortfilter kennt die neuen Firmen', () => {
+  assert.equal(passesPrefilter('Introducing Eleven v4, our most emotive model', null), true);
+  assert.equal(passesPrefilter('Scribe v3 is here', null), true);
+  assert.equal(passesPrefilter('UniCredit clients accept offers tailored by AI', 'A customer story.'), false);
 });

@@ -63,12 +63,13 @@ export function parseDate(value: string | null | undefined, now = Date.now()): s
 const MONTHS = 'January|February|March|April|May|June|July|August|September|October|November|December|' +
   'Jan|Feb|Mar|Apr|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec';
 
-/** Sucht ein ausgeschriebenes Datum („October 15, 2026“, „15 Oct 2026“, „2026-10-15“) im Text. */
+/** Sucht ein ausgeschriebenes Datum („October 15, 2026“, „15 Oct 2026“, „2026-10-15“, „2026/10/15“) im Text. */
 export function findDateInText(text: string, now = Date.now()): string | null {
   const patterns = [
     new RegExp(`\\b(${MONTHS})\\.?\\s+(\\d{1,2}),?\\s+(20\\d{2})\\b`, 'i'),
     new RegExp(`\\b(\\d{1,2})\\s+(${MONTHS})\\.?,?\\s+(20\\d{2})\\b`, 'i'),
     /\b(20\d{2})-(\d{2})-(\d{2})\b/,
+    /\b(20\d{2})\/(\d{2})\/(\d{2})\b/, // z. B. DeepSeek: „Release 2026/11/13“
   ];
   for (const pattern of patterns) {
     const m = text.match(pattern);
@@ -89,12 +90,21 @@ export function isTooOld(publishedAt: string | null, maxAgeDays: number, now = D
 // URLs
 // ---------------------------------------------------------------------------
 
+// Parameter, die den Artikel bestimmen (z. B. Qwen: qwen.ai/blog?id=qwen4-max) – alle anderen
+// (utm_…, ref, …) sind nur Tracking und werden entfernt.
+const ID_PARAMS = new Set(['id', 'p', 'post', 'article', 'slug']);
+
+function idQuery(u: URL): string {
+  const kept = [...u.searchParams].filter(([k]) => ID_PARAMS.has(k.toLowerCase())).sort(([a], [b]) => a.localeCompare(b));
+  return kept.length ? `?${new URLSearchParams(kept)}` : '';
+}
+
 /** Schlüssel für den Duplikatschutz: gleiche Seite = gleicher Schlüssel, egal ob mit www, /, ?utm=… oder #. */
 export function urlKey(url: string): string {
   const u = new URL(url);
   const host = u.hostname.toLowerCase().replace(/^www\./, '');
   const path = u.pathname.replace(/\/+$/, '');
-  return `${host}${path}`.toLowerCase();
+  return `${host}${path}${idQuery(u)}`.toLowerCase();
 }
 
 function absoluteUrl(href: string, base: string): string | null {
@@ -102,8 +112,9 @@ function absoluteUrl(href: string, base: string): string | null {
     const u = new URL(decodeEntities(href.trim()), base);
     if (u.protocol !== 'https:' && u.protocol !== 'http:') return null;
     u.hash = '';
+    const query = idQuery(u);
     u.search = '';
-    return u.href.replace(/\/$/, '');
+    return u.href.replace(/\/$/, '') + query;
   } catch {
     return null;
   }
@@ -224,12 +235,43 @@ export function parseArticle(html: string, now = Date.now()): ArticleInfo {
   return { title: title ? title.slice(0, 300) : null, description, publishedAt, text };
 }
 
+const CJK = /[぀-ヿ㐀-鿿가-힯＀-￯]/g;
+
+/** Überwiegend Chinesisch/Japanisch/Koreanisch? (z. B. Qwen-Artikelseiten, deren Feed aber Englisch ist) */
+export function isMostlyCjk(s: string | null | undefined): boolean {
+  if (!s) return false;
+  const cjk = s.match(CJK)?.length ?? 0;
+  return cjk > 0 && cjk >= s.replace(/\s/g, '').length * 0.3;
+}
+
+/** Entfernt angehängte Seitennamen: „The full DeepSeek App … | DeepSeek API Docs“ → „The full DeepSeek App …“. */
+export function cleanTitle(title: string): string {
+  return title.replace(/\s+\|\s+[^|]{2,40}\b(docs|blog|news|newsroom|research)\s*$/i, '').trim();
+}
+
+/**
+ * Wählt Titel und Text, die Claude bewerten soll: bevorzugt die Artikelseite – außer sie ist
+ * praktisch leer (Seite wird erst im Browser aufgebaut) oder nur auf Chinesisch, während der Feed
+ * englischen Text liefert. Dann zählen Titel und Auszug aus dem Feed.
+ */
+export function chooseCandidateText(
+  article: ArticleInfo | null, feedTitle: string, feedSnippet: string | null,
+): { title: string; text: string } {
+  const feedIsLatin = !isMostlyCjk(feedTitle);
+  const useArticleTitle = article?.title && !(isMostlyCjk(article.title) && feedIsLatin);
+  const title = cleanTitle(useArticleTitle ? article!.title! : feedTitle);
+  const description = article?.description && !(isMostlyCjk(article.description) && feedIsLatin) ? article.description : null;
+  const articleText = article && article.text.length >= 300 && !(isMostlyCjk(article.text) && feedIsLatin) ? article.text : null;
+  const body = articleText ?? feedSnippet ?? article?.text ?? '';
+  return { title, text: [description, body].filter(Boolean).join('\n\n').slice(0, 4000) };
+}
+
 // ---------------------------------------------------------------------------
 // Stichwortfilter für allgemeine Feeds (spart KI-Aufrufe bei offensichtlich Irrelevantem)
 // ---------------------------------------------------------------------------
 
 const STRONG_TERMS =
-  /\b(gemini|gemma|imagen|veo|lyria|genie|nano banana|notebooklm|alphafold|alphaevolve|llama|muse|meta ai|segment anything|gpt[-‑\s]?\d|sora|chatgpt|codex|claude|flux|gen-\d|midjourney|runway|deep research|agents?|agentic)\b/i;
+  /\b(gemini|gemma|imagen|veo|lyria|genie|nano banana|notebooklm|alphafold|alphaevolve|llama|muse|meta ai|segment anything|gpt[-‑\s]?\d|sora|chatgpt|codex|claude|flux|gen-\d|midjourney|runway|deep research|agents?|agentic|mistral|magistral|devstral|codestral|voxtral|pixtral|grok|deepseek|qwen\d*|eleven ?(v\d+|music|turbo|flash)|scribe)\b/i;
 const LAUNCH_TERMS =
   /\b(introduc\w*|launch\w*|releas\w*|announc\w*|unveil\w*|available|rolling out|now in|preview|open[- ]?source|open weights)\b/i;
 const AI_TERMS = /\b(ai|model|models|llm|multimodal)\b/i;

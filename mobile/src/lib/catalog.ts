@@ -39,6 +39,11 @@ const MONOGRAMS: Record<string, string> = {
   midjourney: 'MJ',
   runway: 'RW',
   'black-forest-labs': 'BFL',
+  mistral: 'MI',
+  xai: 'xAI',
+  deepseek: 'DS',
+  qwen: 'QW',
+  elevenlabs: 'EL',
 };
 
 export function monogram(companyId: string, name?: string): string {

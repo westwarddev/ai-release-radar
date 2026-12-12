@@ -32,6 +32,8 @@ export interface BenchmarkRow {
   /** ein Wert je Modell in BenchmarkTable.models, "" = keine Angabe */
   values: string[];
   lower_is_better: boolean;
+  /** ein Satz, was der Test misst (von Claude Haiku); "" oder fehlt = keine gesicherte Erklärung */
+  about?: string;
 }
 
 export interface BenchmarkTable {
