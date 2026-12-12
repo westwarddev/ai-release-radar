@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>AI Release Radar – Vergleich der Startscreens</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 2600px; height: 1420px; overflow: hidden; }
+  body { background: #060708; color: #f2f4f5; font-family: 'Inter', 'Segoe UI', sans-serif; -webkit-font-smoothing: antialiased; }
+  .board { padding: 90px 120px 0; }
+  .over { font-family: 'JetBrains Mono', monospace; font-size: 14px; color: #646c72; letter-spacing: .08em; text-transform: uppercase; }
+  h1 { font-size: 46px; font-weight: 700; letter-spacing: -0.025em; margin-top: 12px; }
+  .lead { font-size: 19px; color: #a3aab0; margin-top: 12px; }
+  .grid { display: grid; grid-template-columns: repeat(5, 444px); justify-content: space-between; margin-top: 64px; }
+  .label { height: 120px; padding: 0 6px; }
+  .label .tag { display: inline-flex; align-items: center; gap: 10px; }
+  .label .letter { width: 38px; height: 38px; border-radius: 11px; border: 1px solid #2b2f33; display: grid; place-items: center; font-weight: 700; font-size: 17px; }
+  .label h2 { font-size: 26px; font-weight: 600; letter-spacing: -0.015em; }
+  .label p { font-size: 15.5px; line-height: 1.45; color: #a3aab0; margin-top: 10px; }
+  .label .ref { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #646c72; margin-left: 6px; letter-spacing: .04em; }
+  img { display: block; width: 444px; height: 924px; clip-path: inset(5px round 57px); }
+</style>
+</head>
+<body>
+<div class="board">
+  <div class="over">AI Release Radar · Phase 2 · Designauswahl</div>
+  <h1>Vergleich der Startscreens</h1>
+  <p class="lead">Fünf Richtungen, dieselben echten Daten. Die vollständigen Boards mit allen 5 Screens liegen daneben als eigene Bilder.</p>
+
+  <div class="grid">
+    <div>
+      <div class="label"><div class="tag"><span class="letter">v1</span><h2>Karten</h2><span class="ref">ERSTER ENTWURF</span></div><p>Klare Karten auf Anthrazit, ausgewogen und vertraut.</p></div>
+      <img src="_vergleich/start-v1.png" alt="">
+    </div>
+    <div>
+      <div class="label"><div class="tag"><span class="letter">A</span><h2>Editorial</h2></div><p>Reines Schwarz, große Typografie, Haarlinien statt Karten – wie ein Magazin.</p></div>
+      <img src="_vergleich/start-A.png" alt="">
+    </div>
+    <div>
+      <div class="label"><div class="tag"><span class="letter">B</span><h2>Console</h2></div><p>Präzise und datenorientiert, Mono-Schrift, Statuszeilen und 7-Tage-Verlauf.</p></div>
+      <img src="_vergleich/start-B.png" alt="">
+    </div>
+    <div>
+      <div class="label"><div class="tag"><span class="letter">C</span><h2>Soft Layers</h2></div><p>Weiche Ebenen, große Radien, schwebende Navigation – freundlich und hochwertig.</p></div>
+      <img src="_vergleich/start-C.png" alt="">
+    </div>
+    <div>
+      <div class="label"><div class="tag"><span class="letter">D</span><h2>Radar</h2></div><p>Das Radar als Marke: Kategorien als Sektoren, neue Releases als Signale.</p></div>
+      <img src="_vergleich/start-D.png" alt="">
+    </div>
+  </div>
+</div>
+</body>
+</html>

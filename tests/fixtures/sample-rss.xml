@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Beispieldaten für Tests – keine echten Veröffentlichungen -->
+<rss version="2.0" xmlns:content="http://purl.org/rss/1.0/modules/content/">
+  <channel>
+    <title>Beispiel-Labor News</title>
+    <link>https://example-lab.test/news</link>
+    <item>
+      <title><![CDATA[Introducing Testmodell&nbsp;2 &amp; Testmodell 2 mini]]></title>
+      <link>https://www.example-lab.test/news/introducing-testmodell-2/?utm_source=rss</link>
+      <description>&lt;p&gt;Our new &lt;b&gt;flagship model&lt;/b&gt; is available today.&lt;/p&gt;</description>
+      <pubDate>Wed, 09 Dec 2026 17:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>How a bakery uses AI to plan deliveries</title>
+      <link>https://example-lab.test/news/customer-story-bakery</link>
+      <description>A customer story.</description>
+      <pubDate>Mon, 07 Dec 2026 09:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Old announcement</title>
+      <link>https://example-lab.test/news/old-announcement</link>
+      <pubDate>Tue, 03 Mar 2026 09:00:00 GMT</pubDate>
+    </item>
+    <item>
+      <title>Duplicate link in the same feed</title>
+      <link>https://www.example-lab.test/news/introducing-testmodell-2/?utm_source=rss</link>
+      <pubDate>Wed, 09 Dec 2026 17:00:00 GMT</pubDate>
+    </item>
+  </channel>
+</rss>

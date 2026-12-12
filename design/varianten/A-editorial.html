@@ -1,0 +1,703 @@
+﻿<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>AI Release Radar – Variante A · Editorial</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Inter+Tight:wght@200;300;400;500;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  /* ------------------------------------------------------------------
+     Variante A · Editorial – Design-Tokens
+     ------------------------------------------------------------------ */
+  :root {
+    --board: #0b0b0c;
+    --bg: #000000;
+    --line: #1f1f22;        /* Haarlinie */
+    --line-2: #2c2c2e;      /* Linie stark: Rahmen von Bedienelementen */
+    --t1: #f5f5f7;          /* Text */
+    --t2: #a1a1a6;          /* Text sekundär */
+    --t3: #6e6e73;          /* Text leise */
+    --t4: #3a3a3c;          /* nur dekorativ */
+    --green: #3ddc97;       /* Neu · Aktiv · Erfolg */
+    --orange: #ff9f0a;      /* nur Warnung */
+    --red: #ff453a;         /* nur Fehler */
+    --display: 'Inter Tight', 'Inter', 'Segoe UI', system-ui, sans-serif;
+    --font: 'Inter', 'Segoe UI', system-ui, sans-serif;
+    --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 2600px; height: 2136px; overflow: hidden; }
+  body { background: var(--board); color: var(--t1); font-family: var(--font); -webkit-font-smoothing: antialiased; }
+  svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  svg.s14 { width: 14px; height: 14px; }
+  svg.s16 { width: 16px; height: 16px; }
+  svg.s18 { width: 18px; height: 18px; }
+  svg.s22 { width: 22px; height: 22px; }
+  .mono { font-family: var(--mono); }
+  .nw { white-space: nowrap; }
+  .t2 { color: var(--t2); } .t3 { color: var(--t3); }
+
+  /* Overline (Mono, gesperrt) */
+  .ovl { font-family: var(--mono); font-size: 10.5px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--t3); }
+
+  /* ------------------------------------------------------------------
+     Präsentationsfläche
+     ------------------------------------------------------------------ */
+  .board { padding: 84px 120px 0; }
+  .bhead { display: grid; grid-template-columns: 1fr auto; align-items: end; gap: 80px; padding-bottom: 48px; border-bottom: 1px solid var(--line); }
+  .kicker { font-family: var(--mono); font-size: 13px; letter-spacing: .16em; text-transform: uppercase; color: var(--t3); }
+  .bhead h1 { font-family: var(--display); font-weight: 600; font-size: 84px; line-height: 1; letter-spacing: -0.045em; margin-top: 22px; }
+  .bhead h1 .mid { color: var(--t3); font-weight: 300; }
+  .bhead .desc { font-size: 21px; line-height: 1.5; color: var(--t2); margin-top: 20px; max-width: 980px; }
+  .pills { display: flex; gap: 10px; margin-top: 30px; }
+  .pill { height: 36px; padding: 0 17px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 14px; color: var(--t2); display: inline-flex; align-items: center; gap: 9px; }
+  .pill .gd { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+
+  .fonts { display: grid; grid-template-columns: repeat(3, auto); }
+  .fonts .f { padding: 0 40px; border-left: 1px solid var(--line); }
+  .fonts .f:first-child { border-left: 0; }
+  .fonts .f:last-child { padding-right: 0; }
+  .fonts .aa { font-size: 56px; line-height: 1; letter-spacing: -0.03em; }
+  .fonts b { display: block; font-size: 16px; font-weight: 600; margin-top: 18px; }
+  .fonts span { display: block; font-family: var(--mono); font-size: 12.5px; color: var(--t3); margin-top: 6px; letter-spacing: .02em; }
+  .fonts .k { font-family: var(--mono); font-size: 11px; letter-spacing: .16em; text-transform: uppercase; color: var(--t3); margin-bottom: 18px; display: block; }
+
+  .screens { display: grid; grid-template-columns: repeat(5, 412px); justify-content: space-between; margin-top: 68px; }
+  .slabel { margin-bottom: 36px; padding-left: 2px; }
+  .slabel .n { display: flex; align-items: center; gap: 14px; font-family: var(--mono); font-size: 13px; color: var(--t3); letter-spacing: .12em; }
+  .slabel .n::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+  .slabel h2 { font-family: var(--display); font-size: 27px; font-weight: 600; letter-spacing: -0.025em; margin-top: 14px; }
+  .slabel p { font-size: 15px; color: var(--t2); margin-top: 6px; line-height: 1.45; min-height: 44px; }
+
+  /* ------------------------------------------------------------------
+     Gerät
+     ------------------------------------------------------------------ */
+  .phone { position: relative; width: 412px; height: 892px; border-radius: 44px; overflow: hidden; background: var(--bg);
+    box-shadow: 0 0 0 9px #141416, 0 0 0 10px #2a2a2d, 0 44px 90px rgba(0, 0, 0, .7); }
+  .sb { height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 26px 0 30px; font-size: 14px; font-weight: 600; position: relative; }
+  .sb .cam { position: absolute; left: 50%; top: 13px; width: 12px; height: 12px; margin-left: -6px; border-radius: 50%; background: #0d0d0e; box-shadow: 0 0 0 2px #161618; }
+  .sb .sys { display: flex; gap: 6px; align-items: center; }
+  .sb .sys svg { width: 16px; height: 16px; fill: var(--t1); }
+  .content { position: absolute; top: 40px; left: 0; right: 0; bottom: 84px; padding: 0 24px; overflow: hidden; }
+  .content.full { bottom: 0; }
+  .gesture { position: absolute; bottom: 8px; left: 50%; width: 108px; height: 4px; margin-left: -54px; border-radius: 2px; background: #3a3a3c; }
+
+  /* Navigation: dünne Icons, aktiver Tab mit feiner grüner Linie */
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: var(--bg); border-top: 1px solid var(--line); display: grid; grid-template-columns: repeat(4, 1fr); padding-top: 12px; }
+  .tab { display: flex; flex-direction: column; align-items: center; font-size: 11px; font-weight: 500; letter-spacing: .01em; color: var(--t3); }
+  .tab .ti { position: relative; height: 22px; margin-bottom: 6px; }
+  .tab .ti em { position: absolute; top: -1px; right: -4px; width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 2px var(--bg); }
+  .tab.on { color: var(--t1); }
+  .tab.on::after { content: ''; width: 18px; height: 2px; border-radius: 1px; background: var(--green); margin-top: 7px; }
+
+  /* ------------------------------------------------------------------
+     App-Bausteine
+     ------------------------------------------------------------------ */
+  .apphead { height: 56px; display: flex; align-items: center; justify-content: space-between; }
+  .wm { display: flex; align-items: center; gap: 10px; font-family: var(--display); font-weight: 600; font-size: 16px; letter-spacing: -0.01em; }
+  .bell { position: relative; color: var(--t1); display: flex; }
+  .bell em { position: absolute; top: 0; right: 1px; width: 6px; height: 6px; border-radius: 50%; background: var(--green); box-shadow: 0 0 0 2px var(--bg); }
+
+  .sec { display: flex; justify-content: space-between; align-items: center; padding-top: 14px; border-top: 1px solid var(--line); }
+  .lnk { font-size: 12.5px; color: var(--t2); display: flex; align-items: center; gap: 3px; }
+
+  .new { display: inline-flex; align-items: center; gap: 6px; font-family: var(--mono); font-size: 10.5px; font-weight: 500; letter-spacing: .14em; color: var(--green); line-height: 1; }
+  .new::before { content: ''; width: 6px; height: 6px; border-radius: 50%; background: var(--green); flex: none; }
+  .gdot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); flex: none; }
+
+  .cat { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px 0 9px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 12px; font-weight: 500; color: var(--t2); white-space: nowrap; }
+
+  .imp { display: inline-flex; align-items: center; gap: 8px; }
+  .imp .bars { display: inline-flex; gap: 3px; }
+  .imp .bars i { width: 9px; height: 2px; border-radius: 1px; background: var(--line-2); }
+  .imp .bars i.on { background: var(--t1); }
+  .imp .v { font-family: var(--mono); font-size: 11px; color: var(--t3); }
+
+  .ptitle { font-family: var(--display); font-weight: 600; font-size: 36px; line-height: 1.05; letter-spacing: -0.035em; }
+  .psub { font-size: 13.5px; color: var(--t3); margin-top: 6px; }
+
+  /* Release-Zeile: Mono-Spalte links, Titel, Firma · Kategorie */
+  .rrow { display: grid; grid-template-columns: 60px 1fr auto; align-items: start; padding: 15px 0 14px; border-top: 1px solid var(--line); }
+  .rt { font-family: var(--mono); font-size: 12px; line-height: 20px; color: var(--t2); }
+  .rt small { display: block; font-size: 11px; line-height: 16px; color: var(--t3); }
+  .rt .new { display: flex; margin-top: 5px; font-size: 9.5px; letter-spacing: .1em; gap: 5px; }
+  .rt .new::before { width: 5px; height: 5px; }
+  .rb { min-width: 0; }
+  .rb b { display: block; font-family: var(--display); font-size: 17px; font-weight: 600; letter-spacing: -0.015em; line-height: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rb span { display: block; font-size: 12.5px; color: var(--t3); margin-top: 5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .rr { padding: 8px 0 0 12px; }
+
+  /* 01 Start */
+  .dateline { margin-top: 14px; }
+  .hero { display: flex; align-items: flex-end; gap: 20px; margin-top: 18px; }
+  .hero-num { font-family: var(--display); font-weight: 200; font-size: 166px; line-height: .74; letter-spacing: -0.06em; margin-left: -9px; }
+  .hero-txt { padding-bottom: 2px; }
+  .hero-lbl { font-family: var(--display); font-weight: 500; font-size: 25px; line-height: 1.1; letter-spacing: -0.025em; }
+  .hero-new { margin-top: 12px; font-size: 13px; font-weight: 500; color: var(--green); display: flex; align-items: center; gap: 8px; }
+  .status { display: flex; align-items: center; gap: 7px; margin-top: 28px; font-size: 12.5px; color: var(--t2); white-space: nowrap; }
+  .status .on { color: var(--t1); font-weight: 500; }
+  .status .sp { color: var(--t4); }
+  .lead { margin-top: 18px; }
+  .lead-meta { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--t2); }
+  .lead-meta .new { margin-left: auto; }
+  .lead-title { font-family: var(--display); font-weight: 600; font-size: 42px; line-height: 1.02; letter-spacing: -0.04em; margin-top: 12px; }
+  .lead-sum { font-size: 15px; line-height: 23px; color: var(--t2); margin-top: 10px; }
+  .lead-foot { display: flex; align-items: center; gap: 12px; margin-top: 16px; font-size: 12.5px; color: var(--t3); }
+  .lead-foot .imp { margin-left: auto; }
+
+  /* 02 Releases */
+  .search { margin-top: 18px; height: 44px; border: 1px solid var(--line-2); border-radius: 999px; display: flex; align-items: center; gap: 10px; padding: 0 16px; color: var(--t3); font-size: 14px; }
+  .ftabs { display: flex; justify-content: space-between; margin-top: 12px; border-bottom: 1px solid var(--line); }
+  .ftabs span { padding: 12px 0 11px; font-size: 13.5px; font-weight: 500; color: var(--t3); position: relative; white-space: nowrap; }
+  .ftabs span.on { color: var(--t1); }
+  .ftabs span.on::after { content: ''; position: absolute; left: 0; right: 0; bottom: -1px; height: 2px; background: var(--green); }
+  .grp { display: flex; justify-content: space-between; align-items: baseline; margin-top: 24px; padding-bottom: 10px; }
+  .grp .d { font-family: var(--mono); font-size: 10.5px; color: var(--t3); letter-spacing: .06em; }
+
+  /* 03 Detail */
+  .dbar { height: 52px; display: flex; align-items: center; justify-content: space-between; }
+  .dback { display: flex; align-items: center; gap: 2px; font-size: 14px; color: var(--t2); margin-left: -5px; }
+  .dco { display: flex; justify-content: space-between; align-items: center; margin-top: 18px; }
+  .dco .ovl { color: var(--t2); }
+  .dtitle { font-family: var(--display); font-size: 54px; line-height: 1; font-weight: 600; letter-spacing: -0.045em; margin-top: 14px; }
+  .dorig { font-size: 14px; color: var(--t3); margin-top: 12px; }
+  .drows { margin-top: 22px; border-bottom: 1px solid var(--line); }
+  .drow { display: flex; justify-content: space-between; align-items: center; height: 41px; border-top: 1px solid var(--line); }
+  .drow .v { font-size: 14px; color: var(--t1); display: flex; align-items: center; gap: 8px; }
+  .drow .v .mono { font-size: 12.5px; }
+  .dsum-h { margin-top: 28px; }
+  .dsum { font-size: 15px; line-height: 23.5px; color: #d1d1d6; margin-top: 10px; }
+  .dnote { display: flex; gap: 8px; font-size: 12px; line-height: 17px; color: var(--t3); margin-top: 12px; }
+  .dsrc { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 12px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); color: var(--t2); }
+  .dsrc .url { flex: 1; min-width: 0; font-family: var(--mono); font-size: 12px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cta { position: absolute; left: 0; right: 0; bottom: 0; padding: 18px 24px 30px; background: linear-gradient(to bottom, rgba(0, 0, 0, 0), #000 28%); }
+  .btn { height: 52px; border-radius: 26px; display: flex; align-items: center; justify-content: center; gap: 9px; font-size: 15px; font-weight: 600; white-space: nowrap; }
+  .btn.pri { background: var(--t1); color: #000; }
+  .btn.sec { border: 1px solid var(--line-2); color: var(--t1); }
+
+  /* 04 Kategorien */
+  .crow { display: grid; grid-template-columns: 32px 1fr auto; align-items: center; gap: 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .crow .ic { color: var(--t2); display: flex; }
+  .crow .cb { min-width: 0; }
+  .crow b { font-family: var(--display); font-size: 18px; font-weight: 600; letter-spacing: -0.015em; display: flex; align-items: center; gap: 10px; line-height: 22px; }
+  .crow .l { display: block; font-size: 12.5px; color: var(--t3); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .crow .num { font-family: var(--display); font-weight: 300; font-size: 30px; letter-spacing: -0.03em; line-height: 1; color: var(--t1); min-width: 22px; text-align: right; }
+  .crow.empty b, .crow.empty .ic { color: var(--t3); }
+  .crow.empty .num { color: var(--t4); }
+  .mm { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line-2); display: grid; place-items: center; font-family: var(--display); font-size: 10.5px; font-weight: 600; color: var(--t1); letter-spacing: .01em; flex: none; }
+  .corow { display: grid; grid-template-columns: 32px 1fr auto; gap: 12px; align-items: center; padding: 10px 0; border-top: 1px solid var(--line); }
+  .corow b { font-size: 14.5px; font-weight: 500; }
+  .corow .c { font-family: var(--mono); font-size: 11.5px; color: var(--t3); }
+  .corow.mute b, .corow.mute .mm { color: var(--t3); }
+
+  /* 05 Einstellungen */
+  .srow { display: flex; align-items: center; gap: 14px; padding: 17px 0; border-top: 1px solid var(--line); }
+  .srow .tx { flex: 1; min-width: 0; }
+  .srow .tx b { display: block; font-size: 15px; font-weight: 500; }
+  .srow .tx span { display: block; font-size: 12.5px; color: var(--t3); margin-top: 3px; line-height: 17px; }
+  .srow .val { font-size: 13px; color: var(--t2); display: flex; align-items: center; gap: 7px; white-space: nowrap; }
+  .toggle { width: 44px; height: 26px; border-radius: 13px; background: var(--line-2); position: relative; flex: none; }
+  .toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 20px; height: 20px; border-radius: 50%; background: #8e8e93; }
+  .toggle.on { background: var(--green); }
+  .toggle.on::after { left: 21px; background: #000; }
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); border: 1px solid var(--line-2); border-radius: 999px; padding: 3px; }
+  .seg div { height: 32px; border-radius: 999px; display: grid; place-items: center; font-size: 13px; font-weight: 500; color: var(--t3); }
+  .seg div.sel { box-shadow: inset 0 0 0 1px var(--t1); color: var(--t1); font-weight: 600; }
+  .checks { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 8px; padding: 2px 0 18px; }
+  .chk { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--t1); }
+  .chk svg { color: var(--green); }
+  .chk.off { color: var(--t3); }
+  .chk.off i { width: 14px; height: 14px; margin: 0 1px; border-radius: 50%; border: 1.5px solid var(--t4); flex: none; }
+
+  /* ------------------------------------------------------------------
+     Stilleiste
+     ------------------------------------------------------------------ */
+  .system { margin-top: 112px; border-top: 1px solid var(--line); padding-top: 40px; }
+  .sys-head { display: flex; align-items: baseline; gap: 22px; }
+  .sys-head h2 { font-family: var(--display); font-size: 30px; font-weight: 600; letter-spacing: -0.025em; }
+  .sys-head p { font-size: 16px; color: var(--t2); }
+  .sys-grid { display: grid; grid-template-columns: 1fr .95fr 1.32fr .93fr; margin-top: 36px; }
+  .col { padding: 0 44px; border-left: 1px solid var(--line); }
+  .col:first-child { padding-left: 0; border-left: 0; }
+  .col:last-child { padding-right: 0; }
+  .col > .ovl { display: block; margin-bottom: 22px; font-size: 11.5px; }
+
+  .sw-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px 16px; }
+  .sw { display: flex; align-items: center; gap: 12px; }
+  .sw i { width: 40px; height: 40px; border-radius: 10px; box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .09); flex: none; }
+  .sw b { display: block; font-size: 13px; font-weight: 600; white-space: nowrap; }
+  .sw span { display: block; font-family: var(--mono); font-size: 11.5px; color: var(--t3); margin-top: 3px; }
+  .rule { margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); font-size: 13.5px; line-height: 21px; color: var(--t2); }
+  .rule b { color: var(--t1); font-weight: 600; }
+
+  .ty { padding: 14px 0; border-top: 1px solid var(--line); }
+  .ty:first-of-type { border-top: 0; padding-top: 0; }
+  .ty .spec { display: flex; justify-content: space-between; font-family: var(--mono); font-size: 11.5px; color: var(--t3); margin-top: 8px; }
+
+  .cmp { display: grid; grid-template-columns: 112px 1fr; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--line); }
+  .cmp:first-of-type { border-top: 0; padding-top: 0; }
+  .cmp .lbl { font-size: 12.5px; color: var(--t3); }
+  .row { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+
+  .st { display: grid; grid-template-columns: 26px 1fr; gap: 14px; padding: 16px 0; border-top: 1px solid var(--line); align-items: start; }
+  .st:first-of-type { border-top: 0; padding-top: 0; }
+  .st b { display: block; font-size: 14.5px; font-weight: 600; }
+  .st span { display: block; font-size: 12.5px; line-height: 18px; color: var(--t2); margin-top: 3px; }
+  .st .act { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 15px; border: 1px solid var(--line-2); border-radius: 999px; font-size: 13px; font-weight: 600; color: var(--t1); margin-top: 12px; }
+
+  #dbg { position: absolute; left: 0; top: 0; background: #fff; color: #000; font: 12px monospace; white-space: pre; z-index: 99; }
+</style>
+</head>
+<body>
+
+<!-- Icon-Sprite: Linien-Icons, 24er Raster, dünner Strich -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="home" viewBox="0 0 24 24"><path d="M4 10.5 12 4l8 6.5V20H14.5v-5.5h-5V20H4z"/></symbol>
+    <symbol id="list" viewBox="0 0 24 24"><path d="M4 6h16M4 12h16M4 18h10"/></symbol>
+    <symbol id="grid" viewBox="0 0 24 24"><rect x="4" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="4" width="6.5" height="6.5" rx="1.5"/><rect x="4" y="13.5" width="6.5" height="6.5" rx="1.5"/><rect x="13.5" y="13.5" width="6.5" height="6.5" rx="1.5"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+    <symbol id="chev-r" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+    <symbol id="chev-l" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+    <symbol id="arrow-r" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="arrow-ur" viewBox="0 0 24 24"><path d="M7 17 17 7M8 7h9v9"/></symbol>
+    <symbol id="language" viewBox="0 0 24 24"><path d="M4 5.5h16a.5.5 0 0 1 .5.5v10a.5.5 0 0 1-.5.5H10l-5 4v-4H4a.5.5 0 0 1-.5-.5V6a.5.5 0 0 1 .5-.5z"/><path d="M8 10h8M8 13h5"/></symbol>
+    <symbol id="image" viewBox="0 0 24 24"><rect x="3.5" y="4.5" width="17" height="15" rx="2.5"/><circle cx="9" cy="10" r="1.6"/><path d="m20.5 15.5-4.5-4.5-9 8.5"/></symbol>
+    <symbol id="video" viewBox="0 0 24 24"><rect x="3" y="6" width="13" height="12" rx="2.5"/><path d="m16 10.5 5-3v9l-5-3z"/></symbol>
+    <symbol id="audio" viewBox="0 0 24 24"><path d="M4 10v4M8 7v10M12 4v16M16 8v8M20 10.5v3"/></symbol>
+    <symbol id="agents" viewBox="0 0 24 24"><rect x="5" y="8" width="14" height="11" rx="3"/><path d="M12 4.5V8M9.5 13v1M14.5 13v1M2.5 12.5v2.5M21.5 12.5v2.5"/><circle cx="12" cy="3.5" r="1"/></symbol>
+    <symbol id="other" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12h.01M12 12h.01M15.5 12h.01"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="sparkle" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9 19.5 11 13.8 13 12 18.5 10.2 13 4.5 11 10.2 9z"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="alert" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17.2h.01"/></symbol>
+    <symbol id="x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m9.2 9.2 5.6 5.6M14.8 9.2l-5.6 5.6"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9"/><path d="M19.5 4.5V9H15"/></symbol>
+    <symbol id="radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><path d="M12 12 18 6"/></symbol>
+    <symbol id="share" viewBox="0 0 24 24"><circle cx="17.5" cy="5.5" r="2.5"/><circle cx="6.5" cy="12" r="2.5"/><circle cx="17.5" cy="18.5" r="2.5"/><path d="m8.7 10.8 6.6-4M8.7 13.2l6.6 4"/></symbol>
+    <symbol id="feed" viewBox="0 0 24 24"><path d="M5 5a14 14 0 0 1 14 14M5 11a8 8 0 0 1 8 8"/><circle cx="6" cy="18" r="1.2"/></symbol>
+    <symbol id="sb-signal" viewBox="0 0 24 24"><path d="M3 18h3v3H3zM8.5 14h3v7h-3zM14 10h3v11h-3zM19.5 6h3v15h-3z"/></symbol>
+    <symbol id="sb-wifi" viewBox="0 0 24 24"><path d="M12 20.5 1.5 9a15 15 0 0 1 21 0z"/></symbol>
+    <symbol id="sb-bat" viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2.5"/><rect x="21" y="10" width="1.8" height="4" rx=".9"/></symbol>
+  </defs>
+</svg>
+
+<div class="board">
+
+  <!-- Kopf -->
+  <header class="bhead">
+    <div>
+      <div class="kicker">AI Release Radar · UI-Konzept · Variante</div>
+      <h1>A <span class="mid">·</span> Editorial</h1>
+      <p class="desc">Reines Schwarz ohne Kartenflächen: Struktur entsteht nur durch Weißraum, große Typografie und feine Haarlinien – ruhig wie ein hochwertiges Magazin.</p>
+      <div class="pills">
+        <span class="pill">Reines Schwarz</span>
+        <span class="pill">Haarlinien statt Karten</span>
+        <span class="pill">Große Typografie</span>
+        <span class="pill"><span class="gd"></span>Grün nur als Signal</span>
+      </div>
+    </div>
+    <div>
+      <span class="fonts-k ovl" style="display:block;margin-bottom:22px;font-size:11.5px">Schriften</span>
+      <div class="fonts">
+        <div class="f"><div class="aa" style="font-family:var(--display);font-weight:600">Aa</div><b>Inter Tight</b><span>Headlines · 200 / 600</span></div>
+        <div class="f"><div class="aa" style="font-family:var(--font);font-weight:400">Aa</div><b>Inter</b><span>Text · 400 / 500</span></div>
+        <div class="f"><div class="aa" style="font-family:var(--mono);font-weight:400;letter-spacing:-0.02em">Aa</div><b>IBM Plex Mono</b><span>Zeiten &amp; Labels · 400 / 500</span></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Screens -->
+  <section class="screens">
+
+    <!-- 01 Start -->
+    <div>
+      <div class="slabel">
+        <div class="n">01</div>
+        <h2>Start</h2>
+        <p>Typografischer Überblick: Wochenzahl, Radar-Status in einer Zeile, Top-Release als Textblock.</p>
+      </div>
+      <div class="phone">
+        <div class="sb"><span>23:52</span><span class="cam"></span><span class="sys"><svg><use href="#sb-signal"/></svg><svg><use href="#sb-wifi"/></svg><svg><use href="#sb-bat"/></svg></span></div>
+        <div class="content">
+          <div class="apphead">
+            <div class="wm">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#f5f5f7" stroke-width="1.6"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r="1.2" fill="#f5f5f7" stroke="none"/></svg>
+              Release Radar
+            </div>
+            <div class="bell"><svg class="i s22"><use href="#bell"/></svg><em></em></div>
+          </div>
+
+          <div class="ovl dateline">Freitag · 11. Dezember 2026</div>
+
+          <div class="hero">
+            <div class="hero-num">5</div>
+            <div class="hero-txt">
+              <div class="hero-lbl">Releases<br>diese Woche</div>
+              <div class="hero-new"><span class="gdot"></span>1 neu heute</div>
+            </div>
+          </div>
+
+          <div class="status"><span class="gdot"></span><span class="on">Radar aktiv</span><span class="sp">·</span>Scan 23:50<span class="sp">·</span>9 Quellen<span class="sp">·</span>nächster 08:00</div>
+
+          <div class="sec" style="margin-top:22px"><span class="ovl">Wichtigste Veröffentlichung</span></div>
+          <div class="lead">
+            <div class="lead-meta"><span style="color:var(--t1);font-weight:500">OpenAI</span><span class="mono t3" style="font-size:12px">Heute · 20:00</span><span class="new">NEU</span></div>
+            <div class="lead-title nw">GPT-6.3 Astra</div>
+            <p class="lead-sum">Neues Flaggschiff-Modell für Programmierung, visuelles Design und professionelle Arbeit – nimmt erstmals Bewegung und Ton direkt wahr.</p>
+            <div class="lead-foot">
+              <span class="cat"><svg class="i s14"><use href="#language"/></svg>Language</span>
+              <span>Neues Modell</span>
+              <span class="imp"><span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="v">5/5</span></span>
+            </div>
+          </div>
+
+          <div class="sec" style="margin-top:26px"><span class="ovl">Neueste</span><span class="lnk">Alle Releases<svg class="i s14"><use href="#arrow-r"/></svg></span></div>
+          <div style="margin-top:4px">
+            <div class="rrow" style="border-top:0">
+              <div class="rt">10.12.<small>18:06</small></div>
+              <div class="rb"><b>Gemini Transcribe 1</b><span>Google DeepMind · Audio</span></div>
+              <div class="rr"><span class="imp"><span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span></div>
+            </div>
+            <div class="rrow">
+              <div class="rt">10.12.<small>14:59</small></div>
+              <div class="rb"><b>AlphaFold Kinome</b><span>Google DeepMind · Sonstiges</span></div>
+              <div class="rr"><span class="imp"><span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span></span></div>
+            </div>
+            <div class="rrow">
+              <div class="rt">09.12.<small>Mi</small></div>
+              <div class="rb"><b>FLUX 3.1 Video</b><span>Black Forest Labs · Video</span></div>
+              <div class="rr"><span class="imp"><span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span></div>
+            </div>
+          </div>
+        </div>
+        <nav class="tabbar">
+          <div class="tab on"><span class="ti"><svg class="i s22"><use href="#home"/></svg></span>Start</div>
+          <div class="tab"><span class="ti"><svg class="i s22"><use href="#list"/></svg><em></em></span>Releases</div>
+          <div class="tab"><span class="ti"><svg class="i s22"><use href="#grid"/></svg></span>Kategorien</div>
+          <div class="tab"><span class="ti"><svg class="i s22"><use href="#sliders"/></svg></span>Einstellungen</div>
+        </nav>
+        <div class="gesture"></div>
+      </div>
+    </div>
+
+    <!-- 02 Releases -->
+    <div>
+      <div class="slabel">
+        <div class="n">02</div>
+        <h2>Releases</h2>
+        <p>Chronik nach Datum mit Mono-Zeitspalte, Suche und Kategorie-Filter als Textreiter.</p>
+      </div>
+      <div class="phone">
+        <div class="sb"><span>23:52</span><span class="cam"></span><span class="sys"><svg><use href="#sb-signal"/></svg><svg><use href="#sb-wifi"/></svg><svg><use href="#sb-bat"/></svg></span></div>
+        <div class="content">
+          <div class="ptitle" style="margin-top:22px">Releases</div>
+          <div class="search"><svg class="i s18"><use href="#search"/></svg>Modell oder Firma suchen</div>
+          <div class="ftabs"><span class="on">Alle</span><span>Language</span><span>Image</span><span>Video</span><span>Audio</span><span>Agents</span></div>
+
+          <div class="grp"><span class="ovl">Heute</span><span class="d">FR 11.12.</span></div>
+          <div class="rrow">
+            <div class="rt">20:00<span class="new">NEU</span></div>
+            <div class="rb"><b>GPT-6.3 Astra</b><span>OpenAI · Language · Neues Modell</span></div>
+            <div class="rr"><span class="imp"><span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></span></div>
+          </div>
+
+          <div class="grp"><span class="ovl">Gestern</span><span class="d">DO 10.12.</span></div>
+          <div class="rrow">
+            <div class="rt">18:06</div>
+            <div class="rb"><b>Gemini Transcribe 1</b><span>Google DeepMind · Audio</span></div>
+            <div class="rr"><span class="imp"><span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span></div>
+          </div>
+          <div class="rrow">
+            <div class="rt">14:59</div>
+            <div class="rb"><b>AlphaFold Kinome</b><span>Google DeepMind · Sonstiges</span></div>
+            <div class="rr"><span class="imp"><span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span></span></div>
+          </div>
+
+          <div class="grp"><span class="ovl">Diese Woche</span><span class="d">07.–09.12.</span></div>
+          <div class="rrow">
+            <div class="rt">09.12.</div>
+            <div class="rb"><b>FLUX 3.1 Video</b><span>Black Forest Labs · Video</span></div>
+            <div class="rr"><span class="imp"><span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span></div>
+          </div>
+          <div class="rrow">
+            <div class="rt">08.12.</div>
+            <div class="rb"><b>Nano Banana 3</b><span>Google DeepMind · Image · 2 Quellen</span></div>
+            <div class="rr"><span class="imp"><span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span></div>
+          </div>
+
+          <div class="grp"><span class="ovl">Letzte Woche</span><span class="d">30.11.–06.12.</span></div>
+          <div class="rrow">
+            <div class="rt">03.12.</div>
+            <div class="rb"><b>FLUX 3.1 Image</b><span>Black Forest Labs · Image · Update</span></div>
+            <div class="rr"><span class="imp"><span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span></span></div>
+          </div>
+        </div>
+        <nav class="tabbar">
+          <div class="tab"><span class="ti"><svg class="i s22"><use href="#home"/></svg></span>Start</div>
+          <div class="tab on"><span class="ti"><svg class="i s22"><use href="#list"/></svg></span>Releases</div>
+          <div class="tab"><span class="ti"><svg class="i s22"><use href="#grid"/></svg></span>Kategorien</div>
+          <div class="tab"><span class="ti"><svg class="i s22"><use href="#sliders"/></svg></span>Einstellungen</div>
+        </nav>
+        <div class="gesture"></div>
+      </div>
+    </div>
+
+    <!-- 03 Detail -->
+    <div>
+      <div class="slabel">
+        <div class="n">03</div>
+        <h2>Detail</h2>
+        <p>Wie ein Artikel: großer Titel, Metadaten in feinen Zeilen, Quelle direkt darunter.</p>
+      </div>
+      <div class="phone">
+        <div class="sb"><span>23:52</span><span class="cam"></span><span class="sys"><svg><use href="#sb-signal"/></svg><svg><use href="#sb-wifi"/></svg><svg><use href="#sb-bat"/></svg></span></div>
+        <div class="content full">
+          <div class="dbar">
+            <div class="dback"><svg class="i s22"><use href="#chev-l"/></svg>Releases</div>
+            <svg class="i s20" style="color:var(--t1)"><use href="#share"/></svg>
+          </div>
+          <div class="dco"><span class="ovl">OpenAI</span><span class="new">NEU</span></div>
+          <div class="dtitle nw">GPT-6.3 Astra</div>
+          <div class="dorig">Original: „Introducing <span class="nw">GPT-6.3</span> Astra“</div>
+
+          <div class="drows">
+            <div class="drow"><span class="ovl">Kategorie</span><span class="v"><svg class="i s16 t2"><use href="#language"/></svg>Language</span></div>
+            <div class="drow"><span class="ovl">Art</span><span class="v">Neues Modell</span></div>
+            <div class="drow"><span class="ovl">Wichtigkeit</span><span class="v"><span class="imp"><span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span></span>5/5 · Flaggschiff</span></div>
+            <div class="drow"><span class="ovl">Veröffentlicht</span><span class="v"><span class="mono">11.12.2026 · 20:00</span></span></div>
+          </div>
+
+          <div class="ovl dsum-h">Zusammenfassung</div>
+          <p class="dsum">OpenAI stellt <span class="nw">GPT-6.3</span> Astra als neues Flaggschiff-Modell für anspruchsvolle Arbeit vor, das laut Meldung neue Maßstäbe bei Programmierung, visuellem Design und professioneller Arbeit setzt. Astra kann erstmals Bewegung und Ton direkt wahrnehmen. In der API wurden die Geschwindigkeiten um 25&nbsp;% erhöht.</p>
+          <div class="dnote"><svg class="i s14" style="margin-top:1px"><use href="#sparkle"/></svg><span>Zusammengefasst von Claude Haiku – ausschließlich mit Fakten aus der Originalmeldung.</span></div>
+
+          <div class="ovl" style="margin-top:26px">Quelle</div>
+          <div class="dsrc"><svg class="i s16"><use href="#link"/></svg><span class="url">openai.com/index/introducing-gpt-6-3-astra</span><svg class="i s14 t3"><use href="#arrow-ur"/></svg></div>
+        </div>
+        <div class="cta"><div class="btn pri">Originalmeldung öffnen<svg class="i s16"><use href="#arrow-ur"/></svg></div></div>
+        <div class="gesture"></div>
+      </div>
+    </div>
+
+    <!-- 04 Kategorien -->
+    <div>
+      <div class="slabel">
+        <div class="n">04</div>
+        <h2>Kategorien</h2>
+        <p>Index der Bereiche mit großen Zahlen, ruhiger Leerzustand, beobachtete Unternehmen.</p>
+      </div>
+      <div class="phone">
+        <div class="sb"><span>23:52</span><span class="cam"></span><span class="sys"><svg><use href="#sb-signal"/></svg><svg><use href="#sb-wifi"/></svg><svg><use href="#sb-bat"/></svg></span></div>
+        <div class="content">
+          <div class="ptitle" style="margin-top:22px">Kategorien</div>
+          <div class="psub">Releases im Dezember 2026</div>
+
+          <div style="margin-top:20px">
+            <div class="crow"><span class="ic"><svg class="i"><use href="#language"/></svg></span><div class="cb"><b>Language<span class="new">NEU</span></b><span class="l"><span class="nw">GPT-6.3</span> Astra · heute</span></div><span class="num">1</span></div>
+            <div class="crow"><span class="ic"><svg class="i"><use href="#image"/></svg></span><div class="cb"><b>Image</b><span class="l">Nano Banana 3 · 08.12.</span></div><span class="num">2</span></div>
+            <div class="crow"><span class="ic"><svg class="i"><use href="#video"/></svg></span><div class="cb"><b>Video</b><span class="l">FLUX 3.1 Video · 09.12.</span></div><span class="num">1</span></div>
+            <div class="crow"><span class="ic"><svg class="i"><use href="#audio"/></svg></span><div class="cb"><b>Audio</b><span class="l">Gemini Transcribe 1 · 10.12.</span></div><span class="num">1</span></div>
+            <div class="crow empty"><span class="ic"><svg class="i"><use href="#agents"/></svg></span><div class="cb"><b>Agents</b><span class="l">Noch nichts – das Radar beobachtet weiter.</span></div><span class="num">0</span></div>
+            <div class="crow"><span class="ic"><svg class="i"><use href="#other"/></svg></span><div class="cb"><b>Sonstiges</b><span class="l">AlphaFold Kinome · 10.12.</span></div><span class="num">1</span></div>
+          </div>
+
+          <div class="sec" style="margin-top:22px"><span class="ovl">Unternehmen</span><span class="lnk">7 beobachtet</span></div>
+          <div style="margin-top:6px">
+            <div class="corow" style="border-top:0"><span class="mm">GD</span><b>Google DeepMind</b><span class="c">3 Releases</span></div>
+            <div class="corow"><span class="mm">BFL</span><b>Black Forest Labs</b><span class="c">2 Releases</span></div>
+            <div class="corow"><span class="mm">OA</span><b>OpenAI</b><span class="c">1 Release</span></div>
+            <div class="corow"><span class="mm">AN</span><b>Anthropic</b><span class="c">–</span></div>
+            <div class="corow"><span class="mm">MA</span><b>Meta AI</b><span class="c">–</span></div>
+            <div class="corow"><span class="mm">RW</span><b>Runway</b><span class="c">–</span></div>
+            <div class="corow mute"><span class="mm">MJ</span><b>Midjourney</b><span class="c">noch keine Quelle</span></div>
+          </div>
+        </div>
+        <nav class="tabbar">
+          <div class="tab"><span class="ti"><svg class="i s22"><use href="#home"/></svg></span>Start</div>
+          <div class="tab"><span class="ti"><svg class="i s22"><use href="#list"/></svg><em></em></span>Releases</div>
+          <div class="tab on"><span class="ti"><svg class="i s22"><use href="#grid"/></svg></span>Kategorien</div>
+          <div class="tab"><span class="ti"><svg class="i s22"><use href="#sliders"/></svg></span>Einstellungen</div>
+        </nav>
+        <div class="gesture"></div>
+      </div>
+    </div>
+
+    <!-- 05 Einstellungen -->
+    <div>
+      <div class="slabel">
+        <div class="n">05</div>
+        <h2>Einstellungen</h2>
+        <p>Benachrichtigungen nach Wichtigkeit und Kategorie, darunter der Zustand des Radars.</p>
+      </div>
+      <div class="phone">
+        <div class="sb"><span>23:52</span><span class="cam"></span><span class="sys"><svg><use href="#sb-signal"/></svg><svg><use href="#sb-wifi"/></svg><svg><use href="#sb-bat"/></svg></span></div>
+        <div class="content">
+          <div class="ptitle" style="margin-top:22px">Einstellungen</div>
+
+          <div class="ovl" style="margin-top:34px;margin-bottom:10px">Benachrichtigungen</div>
+          <div class="srow">
+            <div class="tx"><b>Push-Benachrichtigungen</b><span>Sofort informieren, wenn etwas Wichtiges erscheint</span></div>
+            <div class="toggle on"></div>
+          </div>
+          <div class="srow" style="display:block">
+            <div class="tx"><b>Mindest-Wichtigkeit</b><span>Nur Releases ab dieser Stufe melden</span></div>
+            <div class="seg" style="margin-top:14px"><div>ab 3</div><div class="sel">ab 4</div><div>nur 5</div></div>
+          </div>
+          <div class="srow" style="display:block;padding-bottom:0">
+            <div class="tx"><b>Kategorien</b><span>Für diese Bereiche benachrichtigen</span></div>
+            <div class="checks" style="margin-top:14px">
+              <span class="chk"><svg class="i s16"><use href="#check"/></svg>Language</span>
+              <span class="chk"><svg class="i s16"><use href="#check"/></svg>Image</span>
+              <span class="chk"><svg class="i s16"><use href="#check"/></svg>Video</span>
+              <span class="chk"><svg class="i s16"><use href="#check"/></svg>Audio</span>
+              <span class="chk"><svg class="i s16"><use href="#check"/></svg>Agents</span>
+              <span class="chk off"><i></i>Sonstiges</span>
+            </div>
+          </div>
+
+          <div class="ovl" style="margin-top:32px;margin-bottom:10px">Radar</div>
+          <div class="srow">
+            <div class="tx"><b>Status</b><span>Letzter Scan 23:50 · keine Fehler</span></div>
+            <div class="val" style="color:var(--green);font-weight:500"><span class="gdot"></span>Aktiv</div>
+          </div>
+          <div class="srow">
+            <div class="tx"><b>Zeitplan</b><span>08:00 und 20:00 · Schnellcheck alle 15 Min.</span></div>
+          </div>
+          <div class="srow">
+            <div class="tx"><b>Quellen</b><span>9 offizielle Blogs und Feeds</span></div>
+            <svg class="i s16 t3"><use href="#chev-r"/></svg>
+          </div>
+        </div>
+        <nav class="tabbar">
+          <div class="tab"><span class="ti"><svg class="i s22"><use href="#home"/></svg></span>Start</div>
+          <div class="tab"><span class="ti"><svg class="i s22"><use href="#list"/></svg><em></em></span>Releases</div>
+          <div class="tab"><span class="ti"><svg class="i s22"><use href="#grid"/></svg></span>Kategorien</div>
+          <div class="tab on"><span class="ti"><svg class="i s22"><use href="#sliders"/></svg></span>Einstellungen</div>
+        </nav>
+        <div class="gesture"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Stilleiste -->
+  <section class="system">
+    <div class="sys-head"><h2>Stil &amp; Bausteine</h2><p>Keine Flächen, keine Schatten – nur Typografie, Haarlinien und ein einziges Grün.</p></div>
+    <div class="sys-grid">
+
+      <div class="col">
+        <span class="ovl">Farben</span>
+        <div class="sw-grid">
+          <div class="sw"><i style="background:#000000"></i><div><b>Schwarz</b><span>#000000</span></div></div>
+          <div class="sw"><i style="background:#1f1f22"></i><div><b>Haarlinie</b><span>#1F1F22</span></div></div>
+          <div class="sw"><i style="background:#2c2c2e"></i><div><b>Linie stark</b><span>#2C2C2E</span></div></div>
+          <div class="sw"><i style="background:#6e6e73"></i><div><b>Text leise</b><span>#6E6E73</span></div></div>
+          <div class="sw"><i style="background:#a1a1a6"></i><div><b>Text sekundär</b><span>#A1A1A6</span></div></div>
+          <div class="sw"><i style="background:#f5f5f7"></i><div><b>Text</b><span>#F5F5F7</span></div></div>
+          <div class="sw"><i style="background:#3ddc97"></i><div><b>Signal-Grün</b><span>#3DDC97</span></div></div>
+          <div class="sw"><i style="background:#ff9f0a"></i><div><b>Warnung</b><span>#FF9F0A</span></div></div>
+          <div class="sw"><i style="background:#ff453a"></i><div><b>Fehler</b><span>#FF453A</span></div></div>
+        </div>
+        <div class="rule"><b>Grün</b> nur für Neu, erfolgreiche Scans und Aktiv. <b>Orange/Rot</b> nur bei Warnung und Fehler. Keine Verläufe.</div>
+      </div>
+
+      <div class="col">
+        <span class="ovl">Typografie</span>
+        <div class="ty">
+          <div style="font-family:var(--display);font-size:54px;line-height:1;font-weight:600;letter-spacing:-0.045em" class="nw">GPT-6.3 Astra</div>
+          <div class="spec"><span>Inter Tight · Titel</span><span>54 / 54 · 600 · −4,5 %</span></div>
+        </div>
+        <div class="ty">
+          <div style="font-size:15px;line-height:23.5px;color:#d1d1d6">Speech-to-Text für Echtzeit und Batch, 88&nbsp;Sprachen, Aufnahmen bis acht Stunden.</div>
+          <div class="spec"><span>Inter · Text</span><span>15 / 23,5 · 400</span></div>
+        </div>
+        <div class="ty">
+          <div style="display:flex;align-items:baseline;gap:18px"><span class="mono" style="font-size:13px;color:var(--t2)">11.12.2026 · 20:00</span><span class="ovl">Zusammenfassung</span></div>
+          <div class="spec"><span>IBM Plex Mono · Daten &amp; Labels</span><span>12–13 · 400 / 10,5 · 500</span></div>
+        </div>
+      </div>
+
+      <div class="col">
+        <span class="ovl">Bausteine</span>
+        <div class="cmp"><span class="lbl">Neu</span><div class="row"><span class="new">NEU</span></div></div>
+        <div class="cmp"><span class="lbl">Kategorie</span><div class="row" style="gap:8px">
+          <span class="cat"><svg class="i s14"><use href="#language"/></svg>Language</span>
+          <span class="cat"><svg class="i s14"><use href="#image"/></svg>Image</span>
+          <span class="cat"><svg class="i s14"><use href="#video"/></svg>Video</span>
+          <span class="cat"><svg class="i s14"><use href="#audio"/></svg>Audio</span>
+          <span class="cat"><svg class="i s14"><use href="#agents"/></svg>Agents</span>
+        </div></div>
+        <div class="cmp"><span class="lbl">Wichtigkeit</span><div class="row" style="gap:28px">
+          <span class="imp"><span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i></span><span class="v">3/5</span></span>
+          <span class="imp"><span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i></span><span class="v">4/5</span></span>
+          <span class="imp"><span class="bars"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></span><span class="v">5/5 · Flaggschiff</span></span>
+        </div></div>
+        <div class="cmp"><span class="lbl">Schaltflächen</span><div class="row" style="flex-wrap:nowrap">
+          <div class="btn pri" style="height:44px;padding:0 20px;font-size:14px">Originalmeldung öffnen<svg class="i s16"><use href="#arrow-ur"/></svg></div>
+          <div class="btn sec" style="height:44px;padding:0 20px;font-size:14px">Alle Releases</div>
+        </div></div>
+        <div class="cmp"><span class="lbl">Steuerung</span><div class="row" style="flex-wrap:nowrap;gap:14px">
+          <div class="toggle on"></div><div class="toggle"></div>
+          <div class="seg" style="width:236px"><div>ab 3</div><div class="sel">ab 4</div><div>nur 5</div></div>
+        </div></div>
+      </div>
+
+      <div class="col">
+        <span class="ovl">Zustände</span>
+        <div class="st">
+          <svg class="i s22" style="color:var(--t2)"><use href="#radar"/></svg>
+          <div><b>Alles ruhig</b><span>Keine neuen Releases seit dem letzten Scan. Nächster Scan um 08:00.</span></div>
+        </div>
+        <div class="st">
+          <svg class="i s22" style="color:var(--orange)"><use href="#alert"/></svg>
+          <div><b style="color:var(--orange)">1 Quelle nicht erreichbar</b><span>Eine Quelle hat nicht geantwortet. Die übrigen 8 laufen normal.</span></div>
+        </div>
+        <div class="st">
+          <svg class="i s22" style="color:var(--red)"><use href="#x-circle"/></svg>
+          <div><b style="color:var(--red)">Keine Verbindung</b><span>Releases konnten nicht geladen werden.</span><div class="act"><svg class="i s16"><use href="#refresh"/></svg>Erneut versuchen</div></div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<script>
+  // Nur zur Qualitätskontrolle (…html?debug): meldet Überläufe und Maße.
+  if (location.search.indexOf('debug') > -1) {
+    window.addEventListener('load', function () {
+      setTimeout(function () {
+        var out = [];
+        out.push('fonts: InterTight=' + document.fonts.check('600 16px "Inter Tight"') + ' Inter=' + document.fonts.check('400 16px Inter') + ' Plex=' + document.fonts.check('400 16px "IBM Plex Mono"'));
+        var board = document.querySelector('.board');
+        out.push('board height: ' + Math.round(board.getBoundingClientRect().height) + ' system bottom: ' + Math.round(document.querySelector('.system').getBoundingClientRect().bottom));
+        document.querySelectorAll('.phone *, .system *, .bhead *').forEach(function (el) {
+          var cs = getComputedStyle(el);
+          if (el.clientWidth > 0 && el.scrollWidth > el.clientWidth + 1 && (cs.overflowX === 'hidden' || cs.overflow === 'hidden') && !el.classList.contains('phone')) {
+            out.push('CLIP ' + el.className + ' | ' + el.textContent.trim().replace(/\s+/g, ' ').slice(0, 50) + ' ' + el.scrollWidth + '>' + el.clientWidth);
+          }
+        });
+        document.querySelectorAll('.content').forEach(function (c, idx) {
+          var r = c.getBoundingClientRect();
+          var maxBottom = 0;
+          c.querySelectorAll('*').forEach(function (el) {
+            var e = el.getBoundingClientRect();
+            if (!e.width) return;
+            if (e.right > r.right - 24 + 0.5 && el.children.length === 0) out.push('RIGHT phone' + (idx + 1) + ' ' + el.tagName + '.' + el.className + ' | ' + el.textContent.trim().slice(0, 30) + ' right=' + Math.round(e.right - r.left));
+            if (e.left < r.left + 24 - 10 && el.children.length === 0 && el.tagName !== 'I') out.push('LEFT phone' + (idx + 1) + ' ' + el.tagName + '.' + el.className + ' | ' + el.textContent.trim().slice(0, 30) + ' left=' + Math.round(e.left - r.left));
+            maxBottom = Math.max(maxBottom, e.bottom);
+          });
+          out.push('phone' + (idx + 1) + ' content height ' + Math.round(r.height) + ' / used ' + Math.round(maxBottom - r.top));
+        });
+        var pre = document.createElement('pre'); pre.id = 'dbg'; pre.textContent = out.join('\n'); document.body.appendChild(pre);
+      }, 1500);
+    });
+  }
+</script>
+</body>
+</html>

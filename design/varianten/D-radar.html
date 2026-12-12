@@ -1,0 +1,876 @@
+<!doctype html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<title>AI Release Radar – Variante D · Radar</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  /* ------------------------------------------------------------------
+     Variante D · Radar – Design-Tokens
+     ------------------------------------------------------------------ */
+  :root {
+    --board: #050606;
+    --bg: #08090a;          /* App-Hintergrund */
+    --s1: #0d0f10;          /* leise Flächen */
+    --s2: #131618;          /* Felder, Spuren */
+    --s3: #1c2023;
+    --ring1: #15181a;       /* Radar-Ringe innen */
+    --ring2: #1c2023;
+    --ring3: #22262a;       /* äußerer Ring */
+    --line: #181b1e;        /* Haarlinien */
+    --line2: #24282c;
+    --t1: #f1f4f5;
+    --t2: #a2a9ae;
+    --t3: #656d73;
+    --t4: #3c4247;
+    --g: #3ddc97;           /* Signal-Grün */
+    --g-dim: rgba(61, 220, 151, .11);
+    --g-line: rgba(61, 220, 151, .34);
+    --o: #f5a524;
+    --o-dim: rgba(245, 165, 36, .10);
+    --r: #f04438;
+    --r-dim: rgba(240, 68, 56, .10);
+    --sg: 'Space Grotesk', 'Inter', system-ui, sans-serif;
+    --in: 'Inter', 'Segoe UI', system-ui, sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  html, body { width: 2600px; height: 2040px; overflow: hidden; }
+  body { background: var(--board); color: var(--t1); font-family: var(--in); -webkit-font-smoothing: antialiased; }
+  .sgf { font-family: var(--sg); }
+  .g { color: var(--g); }
+  svg.i { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+  svg.i.s18 { width: 18px; height: 18px; }
+  svg.i.s16 { width: 16px; height: 16px; }
+  svg.i.s14 { width: 14px; height: 14px; }
+  svg.cg { width: 14px; height: 14px; flex: none; }
+  svg.imp { width: 16px; height: 16px; flex: none; }
+  .nowrap { white-space: nowrap; }
+  .ell { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .clamp2 { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+  /* ------------------------------------------------------------------
+     Präsentationsfläche
+     ------------------------------------------------------------------ */
+  .board { padding: 84px 120px 0; }
+  .head { display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 46px; border-bottom: 1px solid #131617; }
+  .head-l { display: flex; gap: 32px; align-items: flex-start; }
+  .kicker { font-family: var(--sg); font-size: 13px; font-weight: 500; letter-spacing: .18em; text-transform: uppercase; color: var(--t3); }
+  .head h1 { font-family: var(--sg); font-size: 64px; line-height: 1; font-weight: 600; letter-spacing: -.035em; margin-top: 14px; }
+  .head h1 .sep { color: var(--t3); font-weight: 400; margin: 0 .2em; }
+  .head .desc { font-size: 19px; line-height: 1.5; color: var(--t2); margin-top: 16px; max-width: 1400px; }
+  .pills { display: flex; gap: 10px; margin-top: 24px; }
+  .pill { height: 36px; padding: 0 16px; border: 1px solid #1e2225; border-radius: 999px; display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--t2); }
+  .pill b { color: var(--t1); font-weight: 600; }
+  .pill .blip { width: 7px; height: 7px; border-radius: 50%; background: var(--g); box-shadow: 0 0 0 4px rgba(61, 220, 151, .14); }
+  .fonts { display: flex; gap: 16px; }
+  .font { width: 300px; border: 1px solid #191c1f; border-radius: 24px; padding: 20px 24px 20px; }
+  .font .k { font-family: var(--sg); font-size: 11px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: var(--t3); }
+  .font .aa { font-size: 46px; line-height: 1; margin-top: 16px; letter-spacing: -.02em; }
+  .font b { display: block; font-size: 17px; font-weight: 600; margin-top: 14px; }
+  .font span.r { display: block; font-size: 13px; color: var(--t2); margin-top: 3px; }
+
+  .screens { display: grid; grid-template-columns: repeat(5, 412px); justify-content: space-between; margin-top: 64px; }
+  .label { margin-bottom: 30px; padding-left: 2px; }
+  .label .num { font-family: var(--sg); font-size: 13px; font-weight: 500; letter-spacing: .16em; color: var(--t3); }
+  .label h2 { font-family: var(--sg); font-size: 25px; font-weight: 600; letter-spacing: -.015em; margin-top: 7px; }
+  .label p { font-size: 15px; color: var(--t2); margin-top: 6px; line-height: 1.45; min-height: 44px; }
+
+  /* ------------------------------------------------------------------
+     Gerät
+     ------------------------------------------------------------------ */
+  .phone {
+    position: relative; width: 412px; height: 892px; border-radius: 44px; overflow: hidden; background: var(--bg);
+    box-shadow: 0 0 0 9px #111315, 0 0 0 10px #272b2f, 0 46px 100px rgba(0, 0, 0, .7);
+  }
+  .statusbar { height: 40px; display: flex; align-items: center; justify-content: space-between; padding: 0 26px 0 30px; font-size: 14px; font-weight: 600; position: relative; }
+  .statusbar .cam { position: absolute; left: 50%; top: 12px; width: 13px; height: 13px; margin-left: -6.5px; border-radius: 50%; background: #000; box-shadow: 0 0 0 2px #141618; }
+  .statusbar .sys { display: flex; gap: 7px; align-items: center; }
+  .statusbar .sys svg { width: 17px; height: 17px; fill: var(--t1); stroke: none; }
+  .content { padding: 4px 20px 0; height: calc(892px - 40px - 84px); overflow: hidden; position: relative; }
+  .content.full { height: calc(892px - 40px); }
+  .gesture { position: absolute; bottom: 8px; left: 50%; width: 120px; height: 4px; margin-left: -60px; border-radius: 4px; background: #3a3f44; }
+
+  .tabbar { position: absolute; left: 0; right: 0; bottom: 0; height: 84px; background: rgba(8, 9, 10, .97); border-top: 1px solid #15181a; display: grid; grid-template-columns: repeat(4, 1fr); padding: 13px 6px 0; }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 500; color: #596066; position: relative; }
+  .tab .ic { position: relative; height: 22px; display: grid; place-items: center; }
+  .tab.active { color: var(--t1); }
+  .tab.active::before { content: ''; position: absolute; top: -14px; left: 50%; width: 26px; height: 2px; margin-left: -13px; border-radius: 0 0 2px 2px; background: var(--g); }
+  .tab .bd { position: absolute; top: -1px; right: -5px; width: 7px; height: 7px; border-radius: 50%; background: var(--g); box-shadow: 0 0 0 2px var(--bg); }
+
+  /* ------------------------------------------------------------------
+     Bausteine
+     ------------------------------------------------------------------ */
+  .over { font-family: var(--sg); font-size: 11px; font-weight: 500; letter-spacing: .15em; text-transform: uppercase; color: var(--t3); }
+  .lt { font-family: var(--sg); font-size: 31px; line-height: 38px; font-weight: 600; letter-spacing: -.025em; }
+  .sub { font-size: 13.5px; color: var(--t3); margin-top: 3px; }
+  .icon-btn { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #1f2326; display: grid; place-items: center; color: var(--t1); position: relative; flex: none; }
+
+  .mono { width: 36px; height: 36px; border-radius: 50%; background: #0f1113; border: 1px solid #23272b; display: grid; place-items: center; font-family: var(--sg); font-size: 12px; font-weight: 600; letter-spacing: .01em; color: var(--t1); flex: none; }
+  .mono.sm { width: 32px; height: 32px; font-size: 11px; }
+  .mono.lg { width: 44px; height: 44px; font-size: 14px; }
+  .mono.dim { color: var(--t3); border-style: dashed; }
+
+  .badge-new { display: inline-flex; align-items: center; gap: 6px; height: 21px; padding: 0 8px 0 7px; border-radius: 999px; background: var(--g-dim); border: 1px solid rgba(61, 220, 151, .28); color: var(--g); font-family: var(--sg); font-size: 10.5px; font-weight: 600; letter-spacing: .12em; flex: none; }
+  .badge-new::before { content: ''; width: 5px; height: 5px; border-radius: 50%; background: var(--g); box-shadow: 0 0 0 2.5px rgba(61, 220, 151, .22); }
+
+  .chip { display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 10px 0 8px; border-radius: 999px; border: 1px solid #22262a; color: var(--t2); font-size: 12.5px; font-weight: 500; white-space: nowrap; flex: none; }
+  .chip.lg { height: 34px; padding: 0 14px 0 11px; font-size: 13.5px; gap: 7px; }
+  .chip.lg svg.cg { width: 15px; height: 15px; }
+  .chip.active { background: var(--t1); color: #08090a; border-color: var(--t1); padding: 0 16px; }
+
+  .impw { display: inline-flex; align-items: center; gap: 6px; font-family: var(--sg); font-size: 12.5px; font-weight: 500; color: var(--t2); white-space: nowrap; }
+
+  .live { display: inline-flex; align-items: center; gap: 8px; height: 28px; padding: 0 12px 0 10px; border-radius: 999px; border: 1px solid rgba(61, 220, 151, .22); color: var(--g); font-size: 12.5px; font-weight: 600; }
+  .live i { width: 7px; height: 7px; border-radius: 50%; background: var(--g); box-shadow: 0 0 0 3px rgba(61, 220, 151, .18); }
+
+  .btn { height: 52px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 9px; font-size: 15.5px; font-weight: 600; white-space: nowrap; }
+  .btn.primary { background: var(--t1); color: #08090a; }
+  .btn.secondary { border: 1px solid #2a2f33; color: var(--t1); }
+
+  .toggle { width: 46px; height: 28px; border-radius: 14px; background: #1c2023; position: relative; flex: none; }
+  .toggle::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #6b7379; }
+  .toggle.on { background: var(--g); }
+  .toggle.on::after { left: 21px; background: #05130c; }
+
+  .seg { display: grid; grid-template-columns: repeat(3, 1fr); background: var(--s1); border: 1px solid #1c2023; border-radius: 999px; padding: 3px; }
+  .seg div { height: 32px; border-radius: 999px; display: grid; place-items: center; font-size: 13px; font-weight: 500; color: var(--t2); }
+  .seg div.sel { background: var(--t1); color: #08090a; font-weight: 600; }
+
+  /* 01 Start */
+  .app-head { display: flex; align-items: center; justify-content: space-between; height: 52px; }
+  .brandmark { display: flex; align-items: center; gap: 10px; font-family: var(--sg); font-size: 16.5px; font-weight: 600; letter-spacing: -.01em; }
+  .s1-title { font-family: var(--sg); font-size: 26px; line-height: 32px; font-weight: 600; letter-spacing: -.02em; margin-top: 5px; }
+  .radar-box { position: relative; width: 372px; height: 300px; margin-top: 8px; }
+  .radar-box .sweep { position: absolute; left: 62px; top: 26px; width: 248px; height: 248px; border-radius: 50%;
+    background: conic-gradient(from 332deg, rgba(61, 220, 151, 0) 0deg, rgba(61, 220, 151, .15) 70deg, rgba(61, 220, 151, 0) 70.01deg); }
+  .radar-box svg { position: absolute; left: 0; top: 0; }
+  .readout { display: flex; justify-content: center; align-items: center; gap: 18px; margin-top: 6px; padding: 10px 0 12px; border-bottom: 1px solid var(--line); }
+  .readout > div { text-align: center; }
+  .readout .k { display: block; font-family: var(--sg); font-size: 10px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--t3); }
+  .readout b { display: block; font-family: var(--sg); font-size: 16px; font-weight: 500; margin-top: 3px; letter-spacing: .01em; }
+  .readout i { width: 1px; height: 26px; background: var(--line2); }
+  .sec-head { display: flex; justify-content: space-between; align-items: center; margin: 20px 2px 10px; }
+  .sec-head a { font-size: 12.5px; color: var(--t2); }
+  .over .gb { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--g); margin-right: 8px; vertical-align: 1px; box-shadow: 0 0 0 3px rgba(61, 220, 151, .16); }
+  .today { display: flex; align-items: center; gap: 12px; padding: 14px 14px 14px 14px; border-radius: 22px; border: 1px solid rgba(61, 220, 151, .22); background: rgba(61, 220, 151, .035); }
+  .today .txt { flex: 1; min-width: 0; }
+  .today b { display: block; font-family: var(--sg); font-size: 18px; font-weight: 600; letter-spacing: -.01em; }
+  .today .m { font-size: 12.5px; color: var(--t3); margin-top: 3px; }
+  .today .r { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+  .mrow { display: flex; align-items: center; gap: 12px; padding: 11px 2px; }
+  .mrow + .mrow { border-top: 1px solid var(--line); }
+  .mrow .txt { flex: 1; min-width: 0; }
+  .mrow b { display: block; font-size: 14.5px; font-weight: 600; letter-spacing: -.005em; }
+  .mrow .m { font-size: 12.5px; color: var(--t3); margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+  .mrow .when { font-family: var(--sg); font-size: 12.5px; color: var(--t3); }
+
+  /* 02 Releases */
+  .title-row { display: flex; justify-content: space-between; align-items: center; margin-top: 8px; }
+  .search { margin-top: 14px; height: 44px; border-radius: 999px; background: var(--s1); border: 1px solid #1a1d20; display: flex; align-items: center; gap: 10px; padding: 0 16px; color: var(--t3); font-size: 14.5px; }
+  .chips { display: flex; gap: 8px; margin: 10px -20px 0 0; overflow: hidden; }
+  .tl { position: relative; margin-top: 2px; }
+  .tl::before { content: ''; position: absolute; left: 6px; top: 22px; bottom: 0; width: 1px; background: #1c2023; }
+  .day { position: relative; display: flex; align-items: center; gap: 10px; padding: 10px 0 6px 28px; }
+  .day::before { content: ''; position: absolute; left: 0; bottom: 14px; width: 13px; height: 1px; background: #3a4045; }
+  .day .dd { font-family: var(--sg); font-size: 12px; color: var(--t3); letter-spacing: .02em; }
+  .day .cnt { margin-left: auto; font-family: var(--sg); font-size: 12px; color: var(--t3); }
+  .ev { position: relative; padding: 6px 0 10px 28px; }
+  .ev .node { position: absolute; left: 1px; top: 11px; width: 11px; height: 11px; border-radius: 50%; background: var(--bg); border: 1.5px solid #50575d; }
+  .ev.new .node { background: var(--g); border-color: var(--g); box-shadow: 0 0 0 4px rgba(61, 220, 151, .16), 0 0 0 9px rgba(61, 220, 151, .06); }
+  .ev-top { display: flex; align-items: center; gap: 8px; height: 21px; font-size: 12.5px; color: var(--t3); }
+  .ev-top .time { font-family: var(--sg); font-size: 13px; font-weight: 500; color: var(--t2); }
+  .ev-top .badge-new, .ev-top .impw { margin-left: auto; }
+  .ev-title { font-family: var(--sg); font-size: 18px; line-height: 23px; font-weight: 600; letter-spacing: -.01em; margin-top: 4px; }
+  .ev p { font-size: 13.5px; line-height: 19.5px; color: var(--t2); margin-top: 3px; }
+  .ev-foot { display: flex; align-items: center; gap: 10px; margin-top: 8px; }
+  .ev-foot .type { font-size: 12.5px; color: var(--t3); }
+  .ev-foot .impw { margin-left: auto; }
+
+  /* 03 Detail */
+  .detail-bar { display: flex; justify-content: space-between; align-items: center; height: 56px; }
+  .detail-bar .crumb { font-family: var(--sg); font-size: 11px; letter-spacing: .15em; text-transform: uppercase; color: var(--t3); }
+  .d-company { display: flex; align-items: center; gap: 12px; margin-top: 14px; }
+  .d-company .txt { flex: 1; }
+  .d-company b { display: block; font-size: 15px; font-weight: 600; }
+  .d-company span.s { display: flex; align-items: center; gap: 5px; font-size: 12.5px; color: var(--t3); margin-top: 2px; }
+  .d-title { font-family: var(--sg); font-size: 40px; line-height: 44px; font-weight: 600; letter-spacing: -.035em; margin-top: 18px; white-space: nowrap; }
+  .d-orig { font-size: 13.5px; color: var(--t3); margin-top: 7px; }
+  .pos { display: flex; gap: 18px; align-items: center; margin-top: 18px; padding: 14px 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
+  .pos .mini { flex: none; width: 100px; text-align: center; }
+  .pos .mini .cap { font-family: var(--sg); font-size: 9.5px; font-weight: 500; letter-spacing: .14em; text-transform: uppercase; color: var(--t3); margin-top: 6px; }
+  .facts { flex: 1; min-width: 0; }
+  .facts > div { display: flex; justify-content: space-between; align-items: center; height: 31px; }
+  .facts > div + div { border-top: 1px solid #131618; }
+  .facts dt { font-size: 12.5px; color: var(--t3); }
+  .facts dd { display: flex; align-items: center; gap: 7px; font-size: 13.5px; font-weight: 500; color: var(--t1); white-space: nowrap; }
+  .d-sum-head { display: flex; justify-content: space-between; align-items: center; margin-top: 20px; }
+  .summary { font-size: 15px; line-height: 23.5px; color: #d3d8db; margin-top: 9px; }
+  .ai-note { display: flex; gap: 8px; align-items: flex-start; font-size: 12px; line-height: 17px; color: var(--t3); margin-top: 11px; }
+  .src { display: flex; align-items: center; gap: 10px; padding: 0 14px 0 14px; height: 46px; border-radius: 16px; border: 1px solid #1c2023; margin-top: 9px; color: var(--t2); }
+  .src .url { flex: 1; min-width: 0; font-size: 12.5px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .cta-wrap { position: absolute; left: 0; right: 0; bottom: 0; padding: 14px 20px 28px; background: var(--bg); border-top: 1px solid #111315; }
+
+  /* 04 Kategorien */
+  .cat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-top: 18px; }
+  .tile { height: 126px; border: 1px solid #1a1d20; border-radius: 22px; padding: 13px 15px 14px; display: flex; flex-direction: column; background: #0b0d0e; min-width: 0; }
+  .tile .top { display: flex; justify-content: space-between; align-items: flex-start; }
+  .tile .cnt { font-family: var(--sg); font-size: 26px; line-height: 1; font-weight: 500; letter-spacing: -.02em; margin-top: 2px; }
+  .tile .name { font-family: var(--sg); font-size: 16px; font-weight: 600; letter-spacing: -.005em; margin-top: auto; }
+  .tile .latest { font-size: 12.5px; color: var(--t2); margin-top: 3px; display: flex; align-items: center; gap: 6px; white-space: nowrap; overflow: hidden; }
+  .tile .latest .gd { width: 6px; height: 6px; border-radius: 50%; background: var(--g); flex: none; }
+  .tile .latest .more { color: var(--t3); }
+  .tile.empty { background: transparent; border-style: dashed; border-color: #23272b; }
+  .tile.empty .cnt { color: var(--t4); }
+  .tile.empty .name { color: var(--t2); }
+  .tile.empty .latest { color: var(--t3); }
+  .co { margin-top: 2px; }
+  .co-row { display: flex; align-items: center; gap: 12px; padding: 10px 2px; }
+  .co-row + .co-row { border-top: 1px solid var(--line); }
+  .co-row .txt { flex: 1; min-width: 0; }
+  .co-row b { display: block; font-size: 14.5px; font-weight: 600; }
+  .co-row .m { font-size: 12.5px; color: var(--t3); margin-top: 2px; display: flex; align-items: center; gap: 6px; }
+  .co-row .n { font-family: var(--sg); font-size: 15px; font-weight: 500; color: var(--t2); }
+  .co-row .n.zero { color: var(--t4); }
+
+  /* 05 Einstellungen */
+  .set-label { margin: 24px 2px 4px; }
+  .set-row { display: flex; align-items: center; gap: 14px; padding: 15px 2px; }
+  .set-row + .set-row, .set-block + .set-row, .set-row + .set-block, .set-block + .set-block { border-top: 1px solid var(--line); }
+  .set-row .ic { color: var(--t2); width: 22px; display: grid; place-items: center; flex: none; }
+  .set-row .txt { flex: 1; min-width: 0; }
+  .set-row .txt b { display: block; font-size: 15px; font-weight: 500; }
+  .set-row .txt span { display: block; font-size: 12.5px; color: var(--t3); margin-top: 2px; line-height: 17px; }
+  .set-block { padding: 15px 2px 16px; }
+  .set-block .set-row { padding: 0; }
+  .set-block .inner { margin: 12px 0 0 36px; }
+  .cat-select { display: flex; flex-wrap: wrap; gap: 7px; }
+  .cat-select .chip { height: 30px; padding: 0 11px 0 9px; font-size: 12.5px; gap: 6px; }
+  .cat-select .chip.on { border-color: #3a4045; color: var(--t1); background: #101214; }
+  .cat-select .chip.off { color: var(--t3); border-color: #1c2023; }
+  .set-foot { display: flex; align-items: center; justify-content: center; gap: 12px; margin-top: 30px; padding: 0 0 0; }
+  .set-foot b { display: block; font-family: var(--sg); font-size: 13px; font-weight: 600; color: var(--t2); letter-spacing: .01em; }
+  .set-foot span { display: block; font-size: 12px; color: var(--t3); margin-top: 1px; }
+  .stat-live { display: inline-flex; align-items: center; gap: 7px; color: var(--g); font-size: 13px; font-weight: 600; }
+  .stat-live i { width: 7px; height: 7px; border-radius: 50%; background: var(--g); box-shadow: 0 0 0 3px rgba(61, 220, 151, .18); }
+
+  /* ------------------------------------------------------------------
+     Stilleiste
+     ------------------------------------------------------------------ */
+  .strip { margin-top: 96px; border-top: 1px solid #131617; padding-top: 40px; }
+  .strip-head { display: flex; align-items: baseline; gap: 20px; }
+  .strip-head h2 { font-family: var(--sg); font-size: 26px; font-weight: 600; letter-spacing: -.02em; }
+  .strip-head p { font-size: 15px; color: var(--t2); }
+  .strip-grid { display: grid; grid-template-columns: 560px 500px 700px 600px; margin-top: 30px; }
+  .col { padding: 0 40px; border-left: 1px solid #131617; }
+  .col:first-child { padding-left: 0; border-left: 0; }
+  .col:last-child { padding-right: 0; }
+  .col h3 { font-family: var(--sg); font-size: 11px; font-weight: 500; letter-spacing: .16em; text-transform: uppercase; color: var(--t3); margin-bottom: 20px; }
+  .sw-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px 12px; }
+  .sw { display: flex; align-items: center; gap: 12px; }
+  .sw .c { width: 40px; height: 40px; border-radius: 50%; border: 1px solid #33383c; flex: none; }
+  .sw b { display: block; font-size: 13.5px; font-weight: 600; }
+  .sw span { display: block; font-family: var(--sg); font-size: 12px; color: var(--t3); margin-top: 2px; letter-spacing: .02em; }
+  .rule { margin-top: 22px; padding-top: 16px; border-top: 1px solid #131617; font-size: 13.5px; line-height: 20px; color: var(--t2); }
+  .rule b { color: var(--t1); font-weight: 600; }
+  .ts + .ts { margin-top: 16px; padding-top: 16px; border-top: 1px solid #131617; }
+  .ts .spec { font-family: var(--sg); font-size: 11.5px; color: var(--t3); margin-top: 6px; letter-spacing: .02em; }
+  .cb + .cb { margin-top: 20px; }
+  .cb .lbl { font-size: 12px; color: var(--t3); margin-bottom: 10px; }
+  .flex { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+  .state { display: flex; gap: 14px; align-items: center; padding: 14px 16px; border-radius: 20px; border: 1px solid #1a1d20; }
+  .state + .state { margin-top: 12px; }
+  .state .txt { flex: 1; min-width: 0; }
+  .state .txt b { display: block; font-size: 14.5px; font-weight: 600; }
+  .state .txt span { display: block; font-size: 12.5px; line-height: 18px; color: var(--t2); margin-top: 2px; }
+  .state-ic { width: 38px; height: 38px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+  .state.warn { border-color: rgba(245, 165, 36, .3); background: rgba(245, 165, 36, .04); }
+  .state.warn .state-ic { background: var(--o-dim); color: var(--o); }
+  .state.warn b { color: var(--o); }
+  .state.err { border-color: rgba(240, 68, 56, .3); background: rgba(240, 68, 56, .04); }
+  .state.err .state-ic { background: var(--r-dim); color: var(--r); }
+  .state.err b { color: var(--r); }
+  .retry { display: inline-flex; align-items: center; gap: 7px; height: 34px; padding: 0 14px; border-radius: 999px; border: 1px solid #2a2f33; font-size: 12.5px; font-weight: 600; color: var(--t1); white-space: nowrap; }
+</style>
+</head>
+<body>
+
+<!-- Icon-Sprite: Linien-Icons, 24er Raster -->
+<svg width="0" height="0" style="position:absolute">
+  <defs>
+    <symbol id="radar" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.2"/><path d="M12 12 18 6"/></symbol>
+    <symbol id="timeline" viewBox="0 0 24 24"><path d="M6 3.5v2M6 9.5v4.5M6 18v2.5M11 7.5h9M11 16h6.5"/><circle cx="6" cy="7.5" r="2"/><circle cx="6" cy="16" r="2"/></symbol>
+    <symbol id="sectors" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 12V3.5M12 12l7.36 4.25M12 12l-7.36 4.25"/></symbol>
+    <symbol id="sliders" viewBox="0 0 24 24"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/></symbol>
+    <symbol id="bell" viewBox="0 0 24 24"><path d="M6 9a6 6 0 1 1 12 0c0 6 2.5 8 2.5 8h-17S6 15 6 9z"/><path d="M10 20.5a2.2 2.2 0 0 0 4 0"/></symbol>
+    <symbol id="search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/></symbol>
+    <symbol id="chev-r" viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></symbol>
+    <symbol id="chev-l" viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></symbol>
+    <symbol id="external" viewBox="0 0 24 24"><path d="M14 4h6v6M20 4l-8.5 8.5M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"/></symbol>
+    <symbol id="arrow-ur" viewBox="0 0 24 24"><path d="M7 17 17 7M8.5 7H17v8.5"/></symbol>
+    <symbol id="share" viewBox="0 0 24 24"><path d="M12 15V3.5M7.5 8 12 3.5 16.5 8"/><path d="M5 12.5V19a1.5 1.5 0 0 0 1.5 1.5h11A1.5 1.5 0 0 0 19 19v-6.5"/></symbol>
+    <symbol id="filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="m5 12.5 4.5 4.5L19 7.5"/></symbol>
+    <symbol id="shield" viewBox="0 0 24 24"><path d="M12 3.5 19 6v5.5c0 4.5-3 7.6-7 9-4-1.4-7-4.5-7-9V6z"/><path d="m9 12 2.2 2.2L15.5 10"/></symbol>
+    <symbol id="clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="sparkle" viewBox="0 0 24 24"><path d="M12 3.5 13.8 9 19.5 11 13.8 13 12 18.5 10.2 13 4.5 11 10.2 9z"/></symbol>
+    <symbol id="link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3A4 4 0 0 0 13 5.3l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="alert" viewBox="0 0 24 24"><path d="M12 4 21 19.5H3z"/><path d="M12 10v4.5M12 17.2h.01"/></symbol>
+    <symbol id="x-circle" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="m9.2 9.2 5.6 5.6M14.8 9.2l-5.6 5.6"/></symbol>
+    <symbol id="refresh" viewBox="0 0 24 24"><path d="M19.5 12a7.5 7.5 0 1 1-2.2-5.3L19.5 9"/><path d="M19.5 4.5V9H15"/></symbol>
+    <symbol id="gauge" viewBox="0 0 24 24"><path d="M4.5 16a8 8 0 1 1 15 0"/><path d="m12 13 3.5-4"/></symbol>
+    <symbol id="feed" viewBox="0 0 24 24"><path d="M5 11a8 8 0 0 1 8 8M5 5a14 14 0 0 1 14 14"/><circle cx="6" cy="18" r="1.3"/></symbol>
+  </defs>
+</svg>
+
+<div class="board">
+
+  <!-- ============================ Kopf ============================ -->
+  <header class="head">
+    <div class="head-l">
+      <span data-logo="84"></span>
+      <div>
+        <div class="kicker">AI Release Radar · UI-Konzept · Variante D</div>
+        <h1>D<span class="sep">·</span>Radar</h1>
+        <p class="desc">Das Radar wird zur Marke: Kategorien sind Sektoren, Releases sind Signale – je näher am Zentrum, desto neuer.</p>
+        <div class="pills">
+          <div class="pill"><b>Radar</b> als Leitmotiv</div>
+          <div class="pill"><b>Sektoren</b> statt Karten</div>
+          <div class="pill"><b>Zeitleiste</b> nach Tagen</div>
+          <div class="pill"><span class="blip"></span><b>Grün</b> = neues Signal</div>
+        </div>
+      </div>
+    </div>
+    <div class="fonts">
+      <div class="font">
+        <div class="k">Überschriften &amp; Zahlen</div>
+        <div class="aa sgf" style="font-weight:600">Aa 20:00</div>
+        <b class="sgf">Space Grotesk</b>
+        <span class="r">Geometrisch, technisch · 500 / 600</span>
+      </div>
+      <div class="font">
+        <div class="k">Fließtext &amp; Bedienung</div>
+        <div class="aa" style="font-weight:500">Aa Ää Üß</div>
+        <b>Inter</b>
+        <span class="r">Ruhig, gut lesbar · 400 / 500 / 600</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- ============================ Screens ============================ -->
+  <section class="screens">
+
+    <!-- 01 Start -->
+    <div>
+      <div class="label">
+        <div class="num">01</div>
+        <h2>Start</h2>
+        <p>Das Radar als Lagebild: jede Kategorie ein Sektor, jedes Release ein Signal.</p>
+      </div>
+      <div class="phone">
+        <div class="statusbar" data-sb></div>
+        <div class="content">
+          <div class="app-head">
+            <div class="brandmark"><span data-logo="28"></span>Release Radar</div>
+            <div class="live"><i></i>Radar aktiv</div>
+          </div>
+          <div class="over" style="margin-top:12px">Freitag, 11. Dezember</div>
+          <div class="s1-title"><span class="g">1</span> neues Release heute</div>
+
+          <div class="radar-box">
+            <div class="sweep"></div>
+            <span id="radar-main"></span>
+          </div>
+
+          <div class="readout">
+            <div><span class="k">Letzter Scan</span><b>23:50</b></div>
+            <i></i>
+            <div><span class="k">Quellen</span><b>9</b></div>
+            <i></i>
+            <div><span class="k">Nächster Scan</span><b>08:00</b></div>
+          </div>
+
+          <div class="sec-head"><span class="over" style="color:var(--g)"><span class="gb"></span>Neu heute</span><span class="over">20:00</span></div>
+          <div class="today">
+            <div class="mono">OA</div>
+            <div class="txt">
+              <b>GPT-6.3 Astra</b>
+              <div class="m">OpenAI · Neues Modell</div>
+            </div>
+            <div class="r">
+              <span class="badge-new">NEU</span>
+              <span class="impw"><i data-imp="5"></i>5/5</span>
+            </div>
+          </div>
+
+          <div class="sec-head" style="margin-top:22px"><span class="over">Diese Woche</span><a>Alle Releases</a></div>
+          <div>
+            <div class="mrow">
+              <div class="mono sm">GD</div>
+              <div class="txt"><b>Gemini Transcribe 1</b><div class="m"><i data-cg="audio"></i>Audio · Google DeepMind</div></div>
+              <span class="when">gestern</span>
+            </div>
+            <div class="mrow">
+              <div class="mono sm">GD</div>
+              <div class="txt"><b>AlphaFold Kinome</b><div class="m"><i data-cg="other"></i>Sonstiges · Google DeepMind</div></div>
+              <span class="when">gestern</span>
+            </div>
+            <div class="mrow">
+              <div class="mono sm">BFL</div>
+              <div class="txt"><b>FLUX 3.1 Video</b><div class="m"><i data-cg="video"></i>Video · Black Forest Labs</div></div>
+              <span class="when">09.12.</span>
+            </div>
+          </div>
+        </div>
+        <nav class="tabbar" data-tab="0"></nav>
+        <div class="gesture"></div>
+      </div>
+    </div>
+
+    <!-- 02 Releases -->
+    <div>
+      <div class="label">
+        <div class="num">02</div>
+        <h2>Releases</h2>
+        <p>Zeitleiste nach Tagen, mit Suche und Filter nach Kategorie.</p>
+      </div>
+      <div class="phone">
+        <div class="statusbar" data-sb></div>
+        <div class="content">
+          <div class="title-row">
+            <div>
+              <div class="lt">Releases</div>
+              <div class="sub">6 Releases in den letzten 14 Tagen</div>
+            </div>
+            <div class="icon-btn"><svg class="i s18"><use href="#filter"/></svg></div>
+          </div>
+          <div class="search"><svg class="i s16"><use href="#search"/></svg>Modell oder Firma suchen</div>
+          <div class="chips">
+            <span class="chip lg active">Alle</span>
+            <span class="chip lg"><i data-cg="language"></i>Language</span>
+            <span class="chip lg"><i data-cg="image"></i>Image</span>
+            <span class="chip lg"><i data-cg="video"></i>Video</span>
+            <span class="chip lg"><i data-cg="audio"></i>Audio</span>
+            <span class="chip lg"><i data-cg="agents"></i>Agents</span>
+          </div>
+
+          <div class="tl">
+            <div class="day"><span class="over" style="color:var(--t1)">Heute</span><span class="dd">Fr 11.12.</span><span class="cnt">1</span></div>
+            <div class="ev new">
+              <span class="node"></span>
+              <div class="ev-top"><span class="time">20:00</span><span>OpenAI</span><span class="badge-new">NEU</span></div>
+              <div class="ev-title">GPT-6.3 Astra</div>
+              <p class="clamp2">Neues Flaggschiff-Modell; kann erstmals Bewegung und Ton direkt wahrnehmen.</p>
+              <div class="ev-foot"><span class="chip"><i data-cg="language"></i>Language</span><span class="type">Neues Modell</span><span class="impw"><i data-imp="5"></i>5/5</span></div>
+            </div>
+
+            <div class="day"><span class="over">Gestern</span><span class="dd">Do 10.12.</span><span class="cnt">2</span></div>
+            <div class="ev">
+              <span class="node"></span>
+              <div class="ev-top"><span class="time">18:06</span><span>Google DeepMind</span><span class="impw"><i data-imp="4"></i>4/5</span></div>
+              <div class="ev-title">Gemini Transcribe 1</div>
+              <p class="clamp2">Speech-to-Text für Echtzeit und Batch, 88 Sprachen, Aufnahmen bis acht Stunden.</p>
+              <div class="ev-foot"><span class="chip"><i data-cg="audio"></i>Audio</span><span class="type">Neues Modell</span></div>
+            </div>
+            <div class="ev">
+              <span class="node"></span>
+              <div class="ev-top"><span class="time">14:59</span><span>Google DeepMind</span><span class="impw"><i data-imp="3"></i>3/5</span></div>
+              <div class="ev-title">AlphaFold Kinome</div>
+              <p class="clamp2">Sagt vorher, welche Kinasen Proteine an- und ausschalten – über 150 Mio. Vorhersagen.</p>
+              <div class="ev-foot"><span class="chip"><i data-cg="other"></i>Sonstiges</span><span class="type">Neues Modell</span></div>
+            </div>
+
+            <div class="day"><span class="over">Diese Woche</span><span class="cnt">2</span></div>
+            <div class="ev">
+              <span class="node"></span>
+              <div class="ev-top"><span class="time">Mi 09.12.</span><span>Black Forest Labs</span><span class="impw"><i data-imp="4"></i>4/5</span></div>
+              <div class="ev-title">FLUX 3.1 Video</div>
+              <p class="clamp2">Reference-to-Video mit Ton, Platz 1 in beiden Design-Arena-Rankings.</p>
+              <div class="ev-foot"><span class="chip"><i data-cg="video"></i>Video</span><span class="type">Neues Modell</span></div>
+            </div>
+          </div>
+        </div>
+        <nav class="tabbar" data-tab="1"></nav>
+        <div class="gesture"></div>
+      </div>
+    </div>
+
+    <!-- 03 Detail -->
+    <div>
+      <div class="label">
+        <div class="num">03</div>
+        <h2>Detail</h2>
+        <p>Einordnung im Radar, Zusammenfassung und direkter Weg zur Originalquelle.</p>
+      </div>
+      <div class="phone">
+        <div class="statusbar" data-sb></div>
+        <div class="content full">
+          <div class="detail-bar">
+            <div class="icon-btn"><svg class="i"><use href="#chev-l"/></svg></div>
+            <span class="crumb">Release</span>
+            <div class="icon-btn"><svg class="i s18"><use href="#share"/></svg></div>
+          </div>
+          <div class="d-company">
+            <div class="mono lg">OA</div>
+            <div class="txt"><b>OpenAI</b><span class="s"><svg class="i s14"><use href="#shield"/></svg>Offizielle Quelle · openai.com</span></div>
+            <span class="badge-new">NEU</span>
+          </div>
+          <div class="d-title">GPT-6.3 Astra</div>
+          <div class="d-orig">„Introducing GPT-6.3 Astra“</div>
+
+          <div class="pos">
+            <div class="mini"><span id="radar-mini"></span><div class="cap">Sektor Language</div></div>
+            <dl class="facts">
+              <div><dt>Kategorie</dt><dd><i data-cg="language"></i>Language</dd></div>
+              <div><dt>Art</dt><dd>Neues Modell</dd></div>
+              <div><dt>Wichtigkeit</dt><dd><i data-imp="5"></i><span class="sgf">5/5</span><span style="color:var(--t2);font-weight:400">Flaggschiff</span></dd></div>
+              <div><dt>Veröffentlicht</dt><dd class="sgf">11.12.2026 · 20:00</dd></div>
+            </dl>
+          </div>
+
+          <div class="d-sum-head"><span class="over">Zusammenfassung</span></div>
+          <p class="summary">OpenAI stellt GPT-6.3 Astra als neues Flaggschiff-Modell für anspruchsvolle Arbeit vor, das laut Meldung neue Maßstäbe bei Programmierung, visuellem Design und professioneller Arbeit setzt. Astra kann erstmals Bewegung und Ton direkt wahrnehmen. In der API wurden die Geschwindigkeiten um 25&nbsp;% erhöht.</p>
+          <div class="ai-note"><svg class="i s14" style="margin-top:1px"><use href="#sparkle"/></svg>Zusammengefasst von Claude Haiku – ausschließlich mit Fakten aus der Originalmeldung.</div>
+
+          <div class="d-sum-head" style="margin-top:18px"><span class="over">Quelle</span><span class="over">1 Meldung</span></div>
+          <div class="src"><svg class="i s16"><use href="#link"/></svg><span class="url">openai.com/index/introducing-gpt-6-3-astra</span><svg class="i s16" style="color:var(--t3)"><use href="#external"/></svg></div>
+        </div>
+        <div class="cta-wrap"><div class="btn primary">Originalmeldung öffnen<svg class="i s18"><use href="#arrow-ur"/></svg></div></div>
+        <div class="gesture"></div>
+      </div>
+    </div>
+
+    <!-- 04 Kategorien -->
+    <div>
+      <div class="label">
+        <div class="num">04</div>
+        <h2>Kategorien</h2>
+        <p>Sechs Sektoren mit Anzahl und neuestem Release, dazu die beobachteten Firmen.</p>
+      </div>
+      <div class="phone">
+        <div class="statusbar" data-sb></div>
+        <div class="content">
+          <div class="lt" style="margin-top:8px">Kategorien</div>
+          <div class="sub">Sektoren des Radars · letzte 14 Tage</div>
+
+          <div class="cat-grid">
+            <div class="tile"><div class="top"><span data-tg="language" data-new="1"></span><span class="cnt">1</span></div><div class="name">Language</div><div class="latest"><span class="gd"></span>GPT-6.3 Astra</div></div>
+            <div class="tile"><div class="top"><span data-tg="image"></span><span class="cnt">2</span></div><div class="name">Image</div><div class="latest">Nano Banana 3 <span class="more">+1</span></div></div>
+            <div class="tile"><div class="top"><span data-tg="video"></span><span class="cnt">1</span></div><div class="name">Video</div><div class="latest">FLUX 3.1 Video</div></div>
+            <div class="tile"><div class="top"><span data-tg="audio"></span><span class="cnt">1</span></div><div class="name">Audio</div><div class="latest">Gemini Transcribe 1</div></div>
+            <div class="tile empty"><div class="top"><span data-tg="agents" data-empty="1"></span><span class="cnt">0</span></div><div class="name">Agents</div><div class="latest">Ruhig – noch kein Signal</div></div>
+            <div class="tile"><div class="top"><span data-tg="other"></span><span class="cnt">1</span></div><div class="name">Sonstiges</div><div class="latest">AlphaFold Kinome</div></div>
+          </div>
+
+          <div class="sec-head" style="margin-top:24px"><span class="over">Unternehmen</span><span class="over">7 beobachtet</span></div>
+          <div class="co">
+            <div class="co-row"><div class="mono sm">OA</div><div class="txt"><b>OpenAI</b><div class="m"><span class="g">● heute</span>· GPT-6.3 Astra</div></div><span class="n">1</span><svg class="i s16" style="color:var(--t4)"><use href="#chev-r"/></svg></div>
+            <div class="co-row"><div class="mono sm">GD</div><div class="txt"><b>Google DeepMind</b><div class="m">zuletzt gestern</div></div><span class="n">3</span><svg class="i s16" style="color:var(--t4)"><use href="#chev-r"/></svg></div>
+            <div class="co-row"><div class="mono sm">BFL</div><div class="txt"><b>Black Forest Labs</b><div class="m">zuletzt 09.12.</div></div><span class="n">2</span><svg class="i s16" style="color:var(--t4)"><use href="#chev-r"/></svg></div>
+            <div class="co-row"><div class="mono sm">AN</div><div class="txt"><b>Anthropic</b><div class="m">keine Releases in 14 Tagen</div></div><span class="n zero">0</span><svg class="i s16" style="color:var(--t4)"><use href="#chev-r"/></svg></div>
+            <div class="co-row"><div class="mono sm">MA</div><div class="txt"><b>Meta AI</b><div class="m">keine Releases in 14 Tagen</div></div><span class="n zero">0</span><svg class="i s16" style="color:var(--t4)"><use href="#chev-r"/></svg></div>
+          </div>
+        </div>
+        <nav class="tabbar" data-tab="2"></nav>
+        <div class="gesture"></div>
+      </div>
+    </div>
+
+    <!-- 05 Einstellungen -->
+    <div>
+      <div class="label">
+        <div class="num">05</div>
+        <h2>Einstellungen</h2>
+        <p>Benachrichtigungen nach Wichtigkeit und Kategorie, dazu der Status des Radars.</p>
+      </div>
+      <div class="phone">
+        <div class="statusbar" data-sb></div>
+        <div class="content">
+          <div class="lt" style="margin-top:8px">Einstellungen</div>
+
+          <div class="over set-label">Benachrichtigungen</div>
+          <div class="set-row">
+            <span class="ic"><svg class="i"><use href="#bell"/></svg></span>
+            <div class="txt"><b>Push-Benachrichtigungen</b><span>Sofort informieren, wenn etwas Wichtiges erscheint</span></div>
+            <div class="toggle on"></div>
+          </div>
+          <div class="set-block">
+            <div class="set-row">
+              <span class="ic"><svg class="i"><use href="#gauge"/></svg></span>
+              <div class="txt"><b>Mindest-Wichtigkeit</b><span>Nur wichtige Modelle und Produkte</span></div>
+            </div>
+            <div class="inner"><div class="seg"><div>ab 3</div><div class="sel">ab 4</div><div>nur 5</div></div></div>
+          </div>
+          <div class="set-block">
+            <div class="set-row">
+              <span class="ic"><svg class="i"><use href="#sectors"/></svg></span>
+              <div class="txt"><b>Kategorien</b><span>Für diese Sektoren benachrichtigen</span></div>
+            </div>
+            <div class="inner cat-select">
+              <span class="chip on"><svg class="i s14"><use href="#check"/></svg>Language</span>
+              <span class="chip on"><svg class="i s14"><use href="#check"/></svg>Image</span>
+              <span class="chip on"><svg class="i s14"><use href="#check"/></svg>Video</span>
+              <span class="chip on"><svg class="i s14"><use href="#check"/></svg>Audio</span>
+              <span class="chip on"><svg class="i s14"><use href="#check"/></svg>Agents</span>
+              <span class="chip off">Sonstiges</span>
+            </div>
+          </div>
+
+          <div class="over set-label" style="margin-top:22px">Radar</div>
+          <div class="set-row">
+            <span class="ic" data-tiny></span>
+            <div class="txt"><b>Status</b><span>Letzter Scan 23:50 · alle Quellen erreichbar</span></div>
+            <span class="stat-live"><i></i>Aktiv</span>
+          </div>
+          <div class="set-row">
+            <span class="ic"><svg class="i"><use href="#clock"/></svg></span>
+            <div class="txt"><b>Zeitplan</b><span>08:00 und 20:00 · Schnellcheck alle 15 Min.</span></div>
+          </div>
+          <div class="set-row">
+            <span class="ic"><svg class="i"><use href="#feed"/></svg></span>
+            <div class="txt"><b>Quellen</b><span>9 offizielle Blogs und Feeds</span></div>
+            <svg class="i s16" style="color:var(--t4)"><use href="#chev-r"/></svg>
+          </div>
+          <div class="set-foot">
+            <span data-logo="26"></span>
+            <div><b>Release Radar</b><span>Nur offizielle Meldungen mit Originalquelle und Datum</span></div>
+          </div>
+        </div>
+        <nav class="tabbar" data-tab="3"></nav>
+        <div class="gesture"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================ Stilleiste ============================ -->
+  <section class="strip">
+    <div class="strip-head"><h2>Stil</h2><p>Farben, Schrift, Bausteine und Zustände der Variante D.</p></div>
+    <div class="strip-grid">
+
+      <div class="col">
+        <h3>Farben</h3>
+        <div class="sw-grid">
+          <div class="sw"><div class="c" style="background:#08090a"></div><div><b>Hintergrund</b><span>#08090A</span></div></div>
+          <div class="sw"><div class="c" style="background:#0d0f10"></div><div><b>Fläche</b><span>#0D0F10</span></div></div>
+          <div class="sw"><div class="c" style="background:#22262a"></div><div><b>Radar-Ring</b><span>#22262A</span></div></div>
+          <div class="sw"><div class="c" style="background:#656d73"></div><div><b>Text leise</b><span>#656D73</span></div></div>
+          <div class="sw"><div class="c" style="background:#a2a9ae"></div><div><b>Text sekundär</b><span>#A2A9AE</span></div></div>
+          <div class="sw"><div class="c" style="background:#f1f4f5"></div><div><b>Text</b><span>#F1F4F5</span></div></div>
+          <div class="sw"><div class="c" style="background:#3ddc97;border-color:#3ddc97"></div><div><b>Signal-Grün</b><span>#3DDC97</span></div></div>
+          <div class="sw"><div class="c" style="background:#f5a524;border-color:#f5a524"></div><div><b>Warnung</b><span>#F5A524</span></div></div>
+          <div class="sw"><div class="c" style="background:#f04438;border-color:#f04438"></div><div><b>Fehler</b><span>#F04438</span></div></div>
+        </div>
+        <div class="rule"><b>Grün</b> nur für neue Signale, erfolgreiche Scans und aktive Zustände. <b>Orange und Rot</b> nur bei Warnung und Fehler. Keine bunten Verläufe – nur der einfarbige Radar-Sweep.</div>
+      </div>
+
+      <div class="col">
+        <h3>Schrift</h3>
+        <div class="ts"><div class="sgf" style="font-size:40px;line-height:44px;font-weight:600;letter-spacing:-.035em">GPT-6.3 Astra</div><div class="spec">Space Grotesk · Display 40 / 600</div></div>
+        <div class="ts"><div class="sgf" style="font-size:18px;font-weight:600;letter-spacing:-.01em">Gemini Transcribe 1 <span style="color:var(--t3);font-weight:500;margin-left:10px">18:06</span></div><div class="spec">Space Grotesk · Titel 18 / 600 · Zeiten 13 / 500</div></div>
+        <div class="ts"><div style="font-size:15px;line-height:22px;color:#d3d8db">Speech-to-Text für Echtzeit und Batch, 88 Sprachen.</div><div class="spec">Inter · Text 15 / 400 · Zeilenhöhe 23,5</div></div>
+        <div class="ts"><div class="over" style="font-size:11px">Language · 24 h · Neu heute</div><div class="spec">Space Grotesk · Label 11 / 500 · Versalien, +15 %</div></div>
+      </div>
+
+      <div class="col">
+        <h3>Bausteine</h3>
+        <div class="cb"><div class="lbl">Neu-Signal und Kategorie-Chips (Sektor-Glyphe zeigt die Lage im Radar)</div>
+          <div class="flex">
+            <span class="badge-new">NEU</span>
+            <span class="chip"><i data-cg="language"></i>Language</span>
+            <span class="chip"><i data-cg="image"></i>Image</span>
+            <span class="chip"><i data-cg="video"></i>Video</span>
+            <span class="chip"><i data-cg="audio"></i>Audio</span>
+            <span class="chip"><i data-cg="agents"></i>Agents</span>
+            <span class="chip"><i data-cg="other"></i>Sonstiges</span>
+          </div>
+        </div>
+        <div class="cb"><div class="lbl">Wichtigkeit als Ring mit 5 Segmenten</div>
+          <div class="flex" style="gap:26px">
+            <span class="impw"><i data-imp="3" data-s="20"></i>3/5</span>
+            <span class="impw"><i data-imp="4" data-s="20"></i>4/5</span>
+            <span class="impw"><i data-imp="5" data-s="20"></i>5/5 <span style="color:var(--t3);font-family:var(--in);font-weight:400">Flaggschiff</span></span>
+          </div>
+        </div>
+        <div class="cb"><div class="lbl">Schaltflächen und Steuerung</div>
+          <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px">
+            <div class="btn primary" style="height:46px;font-size:14.5px">Originalmeldung öffnen<svg class="i s16"><use href="#arrow-ur"/></svg></div>
+            <div class="btn secondary" style="height:46px;font-size:14.5px">Alle Releases</div>
+          </div>
+          <div class="flex" style="margin-top:14px;gap:14px;flex-wrap:nowrap">
+            <div class="toggle on"></div><div class="toggle"></div>
+            <div class="seg" style="flex:1"><div>ab 3</div><div class="sel">ab 4</div><div>nur 5</div></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="col">
+        <h3>Zustände</h3>
+        <div class="state">
+          <div class="state-ic" style="background:#0f1113;border:1px solid #1c2023"><span data-tiny="calm"></span></div>
+          <div class="txt"><b>Alles ruhig</b><span>Keine neuen Releases seit gestern. Das Radar prüft weiter – nächster Scan 08:00.</span></div>
+        </div>
+        <div class="state warn">
+          <div class="state-ic"><svg class="i s18"><use href="#alert"/></svg></div>
+          <div class="txt"><b>1 Quelle nicht erreichbar</b><span>Die übrigen 8 Quellen laufen normal. Nächster Versuch beim Schnellcheck.</span></div>
+        </div>
+        <div class="state err">
+          <div class="state-ic"><svg class="i s18"><use href="#x-circle"/></svg></div>
+          <div class="txt"><b>Keine Verbindung</b><span>Releases konnten nicht geladen werden.</span></div>
+          <span class="retry"><svg class="i s14"><use href="#refresh"/></svg>Erneut versuchen</span>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<script>
+/* ------------------------------------------------------------------
+   Radar-Geometrie (statisch erzeugt, damit alle Winkel exakt stimmen)
+   ------------------------------------------------------------------ */
+const G = '#3ddc97';
+const rad = a => a * Math.PI / 180;
+const f = n => +n.toFixed(2);
+const P = (cx, cy, r, a) => [f(cx + r * Math.cos(rad(a))), f(cy + r * Math.sin(rad(a)))];
+// Sektoren im Uhrzeigersinn, 0° = rechts (SVG-Winkel)
+const SEC = { language: [-120, -60], image: [-60, 0], video: [0, 60], audio: [60, 120], agents: [120, 180], other: [180, 240] };
+const wedge = (cx, cy, r, a0, a1) => { const [x0, y0] = P(cx, cy, r, a0), [x1, y1] = P(cx, cy, r, a1); return `M${cx} ${cy}L${x0} ${y0}A${r} ${r} 0 0 1 ${x1} ${y1}Z`; };
+const arc = (cx, cy, r, a0, a1, sweep) => { const [x0, y0] = P(cx, cy, r, a0), [x1, y1] = P(cx, cy, r, a1); return `M${x0} ${y0}A${r} ${r} 0 0 ${sweep} ${x1} ${y1}`; };
+
+function logo(size) {
+  const c = 32;
+  const [lx, ly] = P(c, c, 28, -45), [bx, by] = P(c, c, 17, -68);
+  return `<svg width="${size}" height="${size}" viewBox="0 0 64 64" style="display:block;flex:none">
+    <circle cx="32" cy="32" r="30" fill="#0d0f10" stroke="#2a2f33" stroke-width="1.6"/>
+    <circle cx="32" cy="32" r="20" fill="none" stroke="#262a2e" stroke-width="1.6"/>
+    <circle cx="32" cy="32" r="10" fill="none" stroke="#262a2e" stroke-width="1.6"/>
+    <path d="${wedge(c, c, 28, -115, -45)}" fill="${G}" fill-opacity=".2"/>
+    <line x1="32" y1="32" x2="${lx}" y2="${ly}" stroke="${G}" stroke-width="2.6" stroke-linecap="round"/>
+    <circle cx="${bx}" cy="${by}" r="3.8" fill="${G}"/>
+    <circle cx="32" cy="32" r="2.8" fill="#f1f4f5"/>
+  </svg>`;
+}
+
+function bigRadar() {
+  const W = 372, H = 300, cx = 186, cy = 150, R = [30, 58, 92, 124];
+  let s = `<svg width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" font-family="Space Grotesk, Inter, sans-serif">`;
+  // Ringe
+  R.forEach((r, i) => s += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${i === 3 ? '#262a2e' : (i === 0 ? '#1a1d20' : '#181b1e')}" stroke-width="1"/>`);
+  // Skalenstriche am äußeren Ring
+  for (let a = 0; a < 360; a += 5) {
+    const major = a % 60 === 0, mid = a % 10 === 0;
+    const [x1, y1] = P(cx, cy, 124, a), [x2, y2] = P(cx, cy, major ? 116 : (mid ? 119.5 : 121.5), a);
+    s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${major ? '#2c3135' : '#1e2225'}" stroke-width="1"/>`;
+  }
+  // Sektorgrenzen
+  [-120, -60, 0].forEach(a => { const [x1, y1] = P(cx, cy, 124, a), [x2, y2] = P(cx, cy, 124, a + 180); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#16191b" stroke-width="1"/>`; });
+  // Entfernungsskala (auf der 0°-Linie)
+  [[30, '24 h'], [58, '48 h'], [92, '1 Wo.'], [124, '2 Wo.']].forEach(([r, t]) => s += `<text x="${cx + r + 4}" y="${cy - 4}" font-size="8.5" fill="#4b5258" letter-spacing=".4">${t}</text>`);
+  // Sektor-Beschriftung auf Bögen
+  const labels = [
+    ['other', 'SONSTIGES', 1, true], ['language', 'LANGUAGE', 1, true], ['image', 'IMAGE', 2, true],
+    ['video', 'VIDEO', 1, false], ['audio', 'AUDIO', 1, false], ['agents', 'AGENTS', 0, false]
+  ];
+  labels.forEach(([k, t, n, top]) => {
+    const [a0, a1] = SEC[k];
+    const d = top ? arc(cx, cy, 135, a0, a1, 1) : arc(cx, cy, 143, a1, a0, 0);
+    const empty = n === 0;
+    s += `<path id="lp-${k}" d="${d}" fill="none"/>`;
+    s += `<text font-size="9.5" font-weight="500" letter-spacing="1.5" fill="${empty ? '#3c4247' : '#727a80'}"><textPath href="#lp-${k}" startOffset="50%" text-anchor="middle">${t}<tspan dx="6" fill="${empty ? '#3c4247' : '#e6eaec'}">${n}</tspan></textPath></text>`;
+  });
+  // Sweep-Linie
+  const [sx, sy] = P(cx, cy, 124, -48);
+  s += `<line x1="${cx}" y1="${cy}" x2="${sx}" y2="${sy}" stroke="${G}" stroke-opacity=".75" stroke-width="1.3" stroke-linecap="round"/>`;
+  // Signale (älter = dunkler)
+  const blips = [
+    [SEC.audio, 98, 38, '#e3e7e9', 3.3],    // Gemini Transcribe 1 · gestern
+    [SEC.other, 212, 42, '#e3e7e9', 3.3],   // AlphaFold Kinome · gestern
+    [SEC.video, 28, 64, '#a3aaaf', 3.1],    // FLUX 3.1 Video · 09.12.
+    [SEC.image, -34, 70, '#a3aaaf', 3.1],   // Nano Banana 3 · 08.12.
+    [SEC.image, -18, 100, '#5a6167', 2.9],  // FLUX 3.1 Image · 03.12.
+  ];
+  blips.forEach(([, a, r, c, br]) => { const [x, y] = P(cx, cy, r, a); s += `<circle cx="${x}" cy="${y}" r="${br + 2}" fill="#08090a"/><circle cx="${x}" cy="${y}" r="${br}" fill="${c}"/>`; });
+  // Zentrum
+  s += `<circle cx="${cx}" cy="${cy}" r="5" fill="#08090a"/><circle cx="${cx}" cy="${cy}" r="2" fill="#7d858b"/>`;
+  // GPT-6.3 Astra – neuestes Signal
+  const [ax, ay] = P(cx, cy, 17, -90);
+  s += `<line x1="${ax}" y1="${ay - 10}" x2="${ax}" y2="81" stroke="${G}" stroke-opacity=".45" stroke-width="1"/>`;
+  s += `<circle cx="${ax}" cy="${ay}" r="11" fill="${G}" fill-opacity=".08"/><circle cx="${ax}" cy="${ay}" r="6.5" fill="${G}" fill-opacity=".2"/><circle cx="${ax}" cy="${ay}" r="3.8" fill="${G}"/>`;
+  s += `<rect x="${cx - 50}" y="60" width="100" height="21" rx="10.5" fill="#08090a" stroke="${G}" stroke-opacity=".45"/>`;
+  s += `<text x="${cx}" y="74.5" text-anchor="middle" font-size="10.5" font-weight="600" fill="#f1f4f5" letter-spacing=".2">GPT-6.3 Astra</text>`;
+  s += `</svg>`;
+  return s;
+}
+
+function miniRadar(k) {
+  const c = 48, R = [15, 30, 44];
+  let s = `<svg width="96" height="96" viewBox="0 0 96 96" style="display:block;margin:0 auto">`;
+  const [a0, a1] = SEC[k];
+  s += `<path d="${wedge(c, c, 44, a0, a1)}" fill="#ffffff" fill-opacity=".07" stroke="#4a5157" stroke-width="1"/>`;
+  R.forEach((r, i) => s += `<circle cx="${c}" cy="${c}" r="${r}" fill="none" stroke="${i === 2 ? '#262a2e' : '#1a1d20'}" stroke-width="1"/>`);
+  [-120, -60, 0].forEach(a => { const [x1, y1] = P(c, c, 44, a), [x2, y2] = P(c, c, 44, a + 180); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#16191b" stroke-width="1"/>`; });
+  s += `<path d="${wedge(c, c, 44, a0, a1)}" fill="none" stroke="#5a6167" stroke-width="1.2"/>`;
+  const [bx, by] = P(c, c, 9, -90);
+  s += `<circle cx="${bx}" cy="${by}" r="7" fill="${G}" fill-opacity=".14"/><circle cx="${bx}" cy="${by}" r="3.4" fill="${G}"/>`;
+  s += `<circle cx="${c}" cy="${c}" r="1.6" fill="#7d858b"/>`;
+  return s + `</svg>`;
+}
+
+function tileGlyph(k, isNew, empty) {
+  const c = 22, R = 20;
+  let s = `<svg width="44" height="44" viewBox="0 0 44 44" style="display:block">`;
+  s += `<circle cx="${c}" cy="${c}" r="${R}" fill="none" stroke="#262a2e" stroke-width="1"/><circle cx="${c}" cy="${c}" r="11" fill="none" stroke="#191c1f" stroke-width="1"/>`;
+  [-120, -60, 0].forEach(a => { const [x1, y1] = P(c, c, R, a), [x2, y2] = P(c, c, R, a + 180); s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="#191c1f" stroke-width="1"/>`; });
+  const [a0, a1] = SEC[k];
+  if (empty) s += `<path d="${wedge(c, c, R, a0, a1)}" fill="none" stroke="#4a5157" stroke-width="1.2" stroke-dasharray="2.5 2.5"/>`;
+  else s += `<path d="${wedge(c, c, R, a0, a1)}" fill="#dfe3e6"/>`;
+  if (isNew) { const [bx, by] = P(c, c, 11, (a0 + a1) / 2); s += `<circle cx="${bx}" cy="${by}" r="4.6" fill="#08090a"/><circle cx="${bx}" cy="${by}" r="3.2" fill="${G}"/>`; }
+  return s + `</svg>`;
+}
+
+function chipGlyph(k) {
+  const [a0, a1] = SEC[k];
+  return `<svg class="cg" viewBox="0 0 20 20"><circle cx="10" cy="10" r="8" fill="none" stroke="currentColor" stroke-opacity=".4" stroke-width="1.4"/><path d="${wedge(10, 10, 8, a0, a1)}" fill="currentColor"/></svg>`;
+}
+
+function imp(v, size) {
+  const z = size || 16;
+  const on = Array(v).fill('7.4 2.6').join(' ') + (v < 5 ? ' 0 50' : '');
+  return `<svg class="imp" width="${z}" height="${z}" viewBox="0 0 18 18" style="width:${z}px;height:${z}px"><g transform="rotate(-90 9 9)">
+    <circle cx="9" cy="9" r="7" fill="none" stroke="#3a4045" stroke-width="2.4" pathLength="50" stroke-dasharray="7.4 2.6" stroke-dashoffset="-1.3"/>
+    <circle cx="9" cy="9" r="7" fill="none" stroke="#eef1f2" stroke-width="2.4" pathLength="50" stroke-dasharray="${on}" stroke-dashoffset="-1.3"/></g></svg>`;
+}
+
+function tinyRadar(calm) {
+  const c = 12;
+  const [lx, ly] = P(c, c, 10.5, -40);
+  return `<svg width="24" height="24" viewBox="0 0 24 24" style="display:block">
+    <circle cx="12" cy="12" r="10.5" fill="none" stroke="${calm ? '#3a4045' : '#a2a9ae'}" stroke-width="1.4"/>
+    <circle cx="12" cy="12" r="5.5" fill="none" stroke="${calm ? '#2a2f33' : '#4a5157'}" stroke-width="1.2"/>
+    <path d="${wedge(c, c, 10.5, -110, -40)}" fill="${G}" fill-opacity="${calm ? '.12' : '.22'}"/>
+    <line x1="12" y1="12" x2="${lx}" y2="${ly}" stroke="${G}" stroke-width="1.6" stroke-linecap="round"/>
+    ${calm ? '' : `<circle cx="${P(c, c, 7, -78)[0]}" cy="${P(c, c, 7, -78)[1]}" r="1.9" fill="${G}"/>`}
+    <circle cx="12" cy="12" r="1.5" fill="#f1f4f5"/>
+  </svg>`;
+}
+
+const STATUS = `<span>23:52</span><span class="cam"></span><span class="sys"><svg viewBox="0 0 24 24"><path d="M3 18h3v3H3zM8.5 14h3v7h-3zM14 10h3v11h-3zM19.5 6h3v15h-3z"/></svg><svg viewBox="0 0 24 24"><path d="M12 20.5 1.5 9a15 15 0 0 1 21 0z"/></svg><svg viewBox="0 0 24 24"><rect x="2" y="7" width="18" height="10" rx="2.5"/><rect x="21" y="10" width="1.8" height="4" rx=".9"/></svg></span>`;
+const TABS = [['radar', 'Start'], ['timeline', 'Releases'], ['sectors', 'Kategorien'], ['sliders', 'Einstellungen']];
+
+document.querySelectorAll('[data-sb]').forEach(e => e.innerHTML = STATUS);
+document.querySelectorAll('[data-tab]').forEach(e => {
+  const act = +e.dataset.tab;
+  e.innerHTML = TABS.map(([ic, t], i) => `<div class="tab${i === act ? ' active' : ''}"><span class="ic"><svg class="i"><use href="#${ic}"/></svg>${i === 1 && act !== 1 ? '<span class="bd"></span>' : ''}</span>${t}</div>`).join('');
+});
+document.querySelectorAll('[data-logo]').forEach(e => e.outerHTML = logo(+e.dataset.logo));
+document.getElementById('radar-main').outerHTML = bigRadar();
+document.getElementById('radar-mini').outerHTML = miniRadar('language');
+document.querySelectorAll('[data-tg]').forEach(e => e.outerHTML = tileGlyph(e.dataset.tg, !!e.dataset.new, !!e.dataset.empty));
+document.querySelectorAll('[data-cg]').forEach(e => e.outerHTML = chipGlyph(e.dataset.cg));
+document.querySelectorAll('[data-imp]').forEach(e => e.outerHTML = imp(+e.dataset.imp, e.dataset.s ? +e.dataset.s : 0));
+document.querySelectorAll('[data-tiny]').forEach(e => e.innerHTML = tinyRadar(e.dataset.tiny === 'calm'));
+</script>
+</body>
+</html>

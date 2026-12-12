@@ -1,0 +1,54 @@
+{
+  "expo": {
+    "name": "Release Radar",
+    "slug": "ai-release-radar",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "releaseradar",
+    "userInterfaceStyle": "dark",
+    "backgroundColor": "#0e1012",
+    "ios": {
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "de.novum.releaseradar",
+      "adaptiveIcon": {
+        "backgroundColor": "#0e1012",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": ["REQUEST_INSTALL_PACKAGES"]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-status-bar",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#0e1012",
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 120
+        }
+      ],
+      "expo-web-browser",
+      [
+        "expo-notifications",
+        {
+          "color": "#3ddc97"
+        }
+      ]
+    ],
+    "extra": {
+      "supabaseUrl": "https://zcrcoonjjvboxksamham.supabase.co",
+      "supabasePublishableKey": "sb_publishable_o_AKWNbXxsQG0nN1qTr7Cw_ZMMf5DTD",
+      "githubRepo": "westwarddev/ai-release-radar"
+    }
+  }
+}

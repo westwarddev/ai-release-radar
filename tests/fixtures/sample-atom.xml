@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Beispieldaten für Tests (Blogger-Atom-Format mit mehreren Links pro Eintrag) -->
+<feed xmlns="http://www.w3.org/2005/Atom">
+  <title>Beispiel Developers Blog</title>
+  <entry>
+    <id>tag:example,2026:post-1</id>
+    <published>2026-12-10T16:00:00.000-08:00</published>
+    <updated>2026-12-10T16:30:00.000-08:00</updated>
+    <title type='text'>Testmodell 2 is now available in the API</title>
+    <content type='html'>&lt;p&gt;Developers can now use Testmodell 2.&lt;/p&gt;</content>
+    <link rel='replies' type='text/html' href='https://dev.example.test/2026/12/testmodell-2-api.html#comments'/>
+    <link rel='edit' type='application/atom+xml' href='https://dev.example.test/feeds/posts/default/1'/>
+    <link rel='alternate' type='text/html' href='https://dev.example.test/2026/12/testmodell-2-api.html'/>
+  </entry>
+  <entry>
+    <id>tag:example,2026:post-2</id>
+    <published>2026-12-08T10:00:00Z</published>
+    <title>Kubernetes tips for your CI pipeline</title>
+    <summary>Some infrastructure tips.</summary>
+    <link href="https://dev.example.test/2026/12/kubernetes-tips.html"/>
+  </entry>
+</feed>

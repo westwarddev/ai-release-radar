@@ -1,0 +1,31 @@
+# Geheimnisse – niemals einchecken
+.env
+.env.*
+!.env.example
+*.local
+supabasepassword.txt
+*password*
+*passwort*
+*.secret
+google-services.json
+*service-account*.json
+*.keystore
+*.jks
+
+# Lokale Werkzeug-Einstellungen
+.claude/
+mobile/.claude/
+
+# Supabase-Werkzeug (lokale Hilfsdateien)
+supabase/.temp/
+supabase/.branches/
+
+# Node / Expo
+node_modules/
+.expo/
+dist/
+web-build/
+
+# System
+.DS_Store
+Thumbs.db
