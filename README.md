@@ -85,7 +85,7 @@ Die App liegt im Ordner `mobile/` (React Native, Expo SDK 58, TypeScript, Expo R
 - [x] **Version 1.2.0** (12.12.2026), veröffentlicht: https://github.com/westwarddev/ai-release-radar/releases/tag/v1.2.0
   - **Push-Nachrichten auf Android** (Firebase eingebunden), Einschalten unter Einstellungen → Push-Benachrichtigungen
   - Weißes Funken-N als Symbol in der Statusleiste
-- [ ] Test-Nachricht auf dem Handy angekommen
+- [x] Test-Nachricht auf dem Handy angekommen (12.12.2026) – Push läuft
 
 Die technischen Namen bleiben absichtlich gleich (Paket `de.novum.releaseradar`, Expo-Projekt `ai-release-radar`, GitHub-Repo `westwarddev/ai-release-radar`). Sonst würde die installierte App ihre Updates nicht mehr finden.
 
