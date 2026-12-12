@@ -10,7 +10,9 @@ param(
   [Parameter(Mandatory = $true)][string]$Version,
   [string]$Notes = "Neue Version von Release Radar."
 )
-$ErrorActionPreference = 'Stop'
+# „Continue“: Externe Programme (npx, gh, git) schreiben Fortschritt auf stderr – das ist kein Fehler.
+# Ob ein Schritt geklappt hat, prüfen wir jeweils über $LASTEXITCODE.
+$ErrorActionPreference = 'Continue'
 $root = Split-Path $PSScriptRoot -Parent
 $mobile = Join-Path $root 'mobile'
 $appJson = Join-Path $mobile 'app.json'
@@ -25,7 +27,7 @@ if (-not $gh) {
 if (-not $gh) { throw "GitHub CLI (gh) nicht gefunden." }
 
 $tag = "v$Version"
-& $gh release view $tag --repo westwarddev/ai-release-radar *> $null
+& $gh release view $tag --repo westwarddev/ai-release-radar 2>&1 | Out-Null
 if ($LASTEXITCODE -eq 0) { throw "Release $tag gibt es schon – bitte eine höhere Version wählen." }
 
 # 1. Version in app.json setzen (ohne BOM speichern)
@@ -50,7 +52,7 @@ if (-not $apkUrl) { throw "Keine APK-Adresse im Build-Ergebnis gefunden." }
 $dist = Join-Path $root 'dist'
 New-Item -ItemType Directory -Force $dist | Out-Null
 $apk = Join-Path $dist "release-radar-$Version.apk"
-Invoke-WebRequest -Uri $apkUrl -OutFile $apk -UseBasicParsing
+Invoke-WebRequest -Uri $apkUrl -OutFile $apk -UseBasicParsing -ErrorAction Stop
 Write-Host ("APK geladen: {0:N1} MB" -f ((Get-Item $apk).Length / 1MB)) -ForegroundColor Green
 
 # 4. Versionsänderung committen und GitHub Release mit APK veröffentlichen
@@ -58,4 +60,5 @@ git -C $root add mobile/app.json
 git -C $root commit -m "Release $tag" -m "Co-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>" | Out-Null
 git -C $root push | Out-Null
 & $gh release create $tag $apk --repo westwarddev/ai-release-radar --title "Release Radar $Version" --notes $Notes
+if ($LASTEXITCODE -ne 0) { throw "GitHub Release konnte nicht angelegt werden." }
 Write-Host "Fertig: Release $tag ist veröffentlicht. Die App findet es unter Einstellungen → App → Prüfen." -ForegroundColor Green
